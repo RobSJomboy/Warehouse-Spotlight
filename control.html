@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse Spotlight · Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="wh.css?v=20261208.2">
+<style>
+  :root { --bg: #0b1424; --pane: #111f35; --pane2: #172a46; --line: #24395a; --txt: #e8eef6; --mut: #8ea3bd; --acc: #2FB6E0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt); font: 500 15px/1.3 'Barlow Condensed', system-ui, sans-serif; letter-spacing: .02em; }
+  button, select, input { font: inherit; color: inherit; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #0F1E33; border-bottom: 3px solid var(--acc); flex-wrap: wrap; }
+  .top h1 { margin: 0; font: 700 24px/1 Oswald, sans-serif; text-transform: uppercase; } .top h1 i { font-style: normal; color: var(--acc); }
+  .top .sp { flex: 1; }
+  .pill { padding: 4px 10px; border-radius: 99px; background: var(--pane2); color: var(--mut); font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+  .pill.ok { background: #143b2a; color: #6fe0a6; } .pill.bad { background: #4a1a1c; color: #ff8f8a; }
+  .wrap { display: grid; grid-template-columns: 430px 1fr; gap: 14px; padding: 14px 16px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .box { background: var(--pane); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .box > h3 { margin: 0 0 8px; font: 700 13px/1 'Barlow Condensed'; letter-spacing: .16em; text-transform: uppercase; color: var(--mut); display: flex; align-items: center; gap: 8px; }
+  .box > h3 .r { margin-left: auto; letter-spacing: .04em; text-transform: none; font-weight: 600; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button, .btn { background: var(--pane2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: 700; letter-spacing: .04em; }
+  .seg button.on, .btn.on { background: var(--acc); border-color: var(--acc); color: #0F1E33; }
+  .seg button:hover, .btn:hover { border-color: var(--acc); }
+  .air { display: flex; gap: 8px; }
+  .air button { flex: 1; padding: 12px 0; font: 700 20px/1 Oswald; text-transform: uppercase; border-radius: 8px; border: 0; cursor: pointer; }
+  #take { background: #1f8a54; color: #fff; } #clear { background: #3a2230; color: #ff9a9a; }
+  .stage-on #take { box-shadow: 0 0 0 3px #6fe0a6 inset; } .stage-off #clear { box-shadow: 0 0 0 3px #ff9a9a inset; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .row + .row { margin-top: 8px; }
+  .row label { color: var(--mut); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; min-width: 54px; }
+  select, input[type=text], input[type=search], input[type=number] { background: var(--pane2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  select { max-width: 100%; }
+  .views { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .views .v { display: flex; align-items: center; gap: 6px; background: var(--pane2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; cursor: pointer; font-weight: 700; }
+  .views .v.on { background: var(--acc); color: #0F1E33; border-color: var(--acc); }
+  .views .v input { margin: 0; accent-color: #0F1E33; }
+  .views .v span { flex: 1; }
+  .pv { position: relative; width: 100%; aspect-ratio: 16/9; background: #000 repeating-conic-gradient(#111 0 25%, #161616 0 50%) 0 0/24px 24px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .pv .stage { transform-origin: 0 0; }
+  /* the preview always shows the graphic; off air it is dimmed */
+  .pv .stage.off .panel { opacity: .4; transform: none; }
+  .list { max-height: 420px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; margin-top: 8px; }
+  .it { display: flex; align-items: center; gap: 8px; background: var(--pane2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; cursor: pointer; position: relative; }
+  .it img, .it .mono { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; background: #fff; flex: none; }
+  .it .mono { font-size: 11px; }
+  .it span { flex: 1; min-width: 0; } .it b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .it i { font-style: normal; color: var(--mut); font-size: 12px; letter-spacing: .06em; }
+  .it.a { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc) inset; } .it.b { border-color: #f2994a; box-shadow: 0 0 0 2px #f2994a inset; }
+  .it .tag { position: absolute; top: -6px; right: -4px; font: 700 11px/1 Oswald; padding: 3px 5px; border-radius: 4px; background: var(--acc); color: #0F1E33; }
+  .it.b .tag { background: #f2994a; }
+  .it .bb { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; cursor: pointer; color: var(--mut); font-weight: 700; }
+  .it .bb:hover { color: #f2994a; border-color: #f2994a; }
+  .hint { color: var(--mut); font-size: 13px; }
+  .links { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hide { display: none !important; }
+  input[type=range] { accent-color: var(--acc); }
+  .toast { position: fixed; right: 16px; bottom: 16px; background: var(--acc); color: #0F1E33; padding: 10px 14px; border-radius: 8px; font-weight: 700; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Warehouse <i>Spotlight</i></h1>
+  <span class="pill" id="data">loading stats…</span>
+  <span class="sp"></span>
+  <label class="hint">ROOM</label><input type="text" id="room" size="10" spellcheck="false">
+  <div class="links">
+    <button class="btn" data-copy="all" title="Panel and ticker in one Browser Source">Copy OBS link</button>
+    <button class="btn" data-copy="panel">Panel only</button>
+    <button class="btn" data-copy="ticker">Ticker only</button>
+    <a class="btn" id="openDisp" target="_blank" style="text-decoration:none;color:inherit">Open display ↗</a>
+  </div>
+  <span class="pill" id="st">not sent</span>
+</div>
+<div class="wrap">
+  <div class="col">
+    <div class="box"><div class="air"><button id="take">Take · On air</button><button id="clear">Clear</button></div>
+      <div class="row" style="margin-top:10px"><label>Look</label><div class="seg" data-k="frame"><button data-v="cams">Between cams</button><button data-v="col">Column (All-JM)</button></div></div>
+      <div class="row"><label>Back</label><div class="seg" data-k="bg"><button data-v="paper">Backdrop</button><button data-v="clear">Clear</button></div></div>
+    </div>
+    <div class="box"><h3>Mode</h3><div class="seg" data-k="mode"><button data-v="player">Players</button><button data-v="team">Teams</button><button data-v="league">League</button><button data-v="pool">Draft pool</button></div></div>
+    <div class="box" id="scopeBox"><h3>Scope <span class="r hint" id="scopeHint"></span></h3>
+      <div class="row"><label>Event</label><div class="seg" data-k="scope"><button data-v="cl">Captains' League</button><button data-v="wc">Warehouse Cup</button><button data-v="ot">Other</button><button data-v="all">All</button></div></div>
+      <div class="row"><label>Sport</label><div class="seg" data-k="sport"><button data-v="">All</button><button data-v="blitz">Blitzball</button><button data-v="floor">Floorball</button><button data-v="wall">Wallball</button></div></div>
+      <div class="row"><label>Season</label><select id="season"></select></div>
+    </div>
+    <div class="box"><h3>Graphics <span class="r hint">tick boxes to auto-cycle</span></h3><div class="views" id="views"></div>
+      <div class="row" id="catRow"><label>Stats</label><div class="seg" id="cats"></div></div>
+      <div class="row" id="statRow"><label>Stat</label><select id="stat"></select></div>
+      <div class="row" id="pmRow"><label>Metric</label><div class="seg" data-k="pm"><button data-v="impact">Impact</button><button data-v="pick">Avg pick</button><button data-v="round">Avg round</button><button data-v="fin">Avg finish</button><button data-v="fvr">Fin vs rd</button><button data-v="off">Offense</button><button data-v="def">Defense</button><button data-v="titles">Titles</button></div></div>
+      <div class="row" id="pqRow"><label>Pool</label><div class="seg" data-k="pq"><button data-v="q">Qualified (8+)</button><button data-v="all">Everyone</button></div></div>
+      <div class="row" id="tfRow"><label>Results</label><div class="seg" data-k="tfilter"><button data-v="">Whole season</button><button data-v="1">Picked team only</button></div></div>
+    </div>
+    <div class="box"><h3>Auto-cycle</h3>
+      <div class="row"><div class="seg" data-k="cycOn"><button data-v="0">Off</button><button data-v="1">On</button></div><input type="number" id="secs" min="3" max="120" value="10" style="width:64px"><span class="hint">sec</span></div>
+      <div class="row"><label>Cycle</label><div class="seg" data-k="cycWhat"><button data-v="views">Ticked graphics</button><button data-v="players">Players in list</button><button data-v="teams">Teams</button><button data-v="seasons">Seasons</button><button data-v="stats">Leaderboard stats</button></div></div>
+      <div class="hint" id="cycHint"></div>
+    </div>
+    <div class="box"><h3>Ticker <span class="r hint">bottom strip · everyone’s stats</span></h3>
+      <div class="row"><div class="seg" data-k="tkOn"><button data-v="0">Off</button><button data-v="1">On</button></div>
+        <div class="seg" data-k="tkKind"><button data-v="players">Everyone</button><button data-v="leaders">Leaders</button><button data-v="results">Results</button><button data-v="standings">Standings</button><button data-v="mix">All of it</button></div></div>
+      <div class="row"><label>Speed</label><input type="range" id="tkSpeed" min="40" max="260" value="110"><span class="hint" id="tkSpeedV"></span></div>
+      <div class="row"><label>Scope</label><div class="seg" data-k="tkFollow"><button data-v="1">Same as graphic</button><button data-v="0">Its own</button></div></div>
+      <div class="row" id="tkOwn"><select id="tkScope"><option value="cl">Captains' League</option><option value="wc">Warehouse Cup</option><option value="ot">Other</option><option value="all">All events</option></select>
+        <select id="tkSport"><option value="">All sports</option><option value="blitz">Blitzball</option><option value="floor">Floorball</option><option value="wall">Wallball</option></select><select id="tkSeason"></select></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="pv" id="pv"></div>
+    <div class="box" id="pick"><h3 id="pickH">Players <span class="r"><label class="hint"><input type="checkbox" id="cmp"> Compare (B = second)</label></span></h3>
+      <div class="row"><input type="search" id="q" placeholder="Search…" style="flex:1"><select id="pfilter"></select><button class="btn" id="swap" title="Swap A and B">A ⇄ B</button></div>
+      <div class="list" id="list"></div>
+      <div class="hint" style="margin-top:8px">Click = A · <b>B</b> button = compare side. Data: <span id="src"></span></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="wh.js?v=20261208.2"></script>
+<script>
+'use strict';
+(async () => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const params = new URLSearchParams(location.search);
+  const LS = 'wh-control-v1';
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } })();
+  const rnd = () => 'wh' + Math.random().toString(36).slice(2, 7);
+  let S = Object.assign({ app: 'wh', on: false, bg: 'paper', frame: 'cams', mode: 'player', scope: 'cl', sport: '', season: '', view: 'card', cat: '', stat: '',
+    p: '', p2: '', compare: false, t: '', t2: '', tfilter: '', pp: '', pp2: '', pm: 'impact', pq: 'q',
+    cycle: { on: false, secs: 10, what: 'views', list: [], t0: 0 }, ticked: {},
+    ticker: { on: false, kind: 'players', speed: 110, follow: true, scope: 'cl', season: '', sport: '' } }, saved.S || {});
+  let room = params.get('room') || saved.room || rnd();
+  const hub = WH.hubOf(params);
+  $('#room').value = room;
+
+  const stage = WH.createStage($('#pv'));
+  const fit = () => { stage.el.style.transform = `scale(${$('#pv').clientWidth / 1920})`; };
+  addEventListener('resize', fit); fit();
+
+  const status = (t, cls) => { const e = $('#st'); e.textContent = t; e.className = 'pill ' + (cls || ''); };
+  const pub = WH.publisher(hub, () => room, status);
+  let sig = '', tmr = 0;
+  function send() {
+    localStorage.setItem(LS, JSON.stringify({ room, S }));
+    clearTimeout(tmr);
+    tmr = setTimeout(() => {
+      const wire = Object.assign({}, S, { season: S.season || null, sport: S.sport || null, build: WH.BUILD });
+      const k = JSON.stringify(wire);
+      stage.render(wire);
+      document.body.classList.toggle('stage-on', S.on); document.body.classList.toggle('stage-off', !S.on);
+      if (k === sig) return;
+      sig = k;
+      pub(Object.assign(wire, { seq: Date.now() }));
+    }, 120);
+  }
+  const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 2600); };
+
+  function obsUrl(layer) {
+    const u = new URL('display.html', location.href);
+    u.search = ''; u.searchParams.set('room', room);
+    if (layer !== 'all') u.searchParams.set('layer', layer);
+    if (params.get('hub')) u.searchParams.set('hub', hub);
+    return u.href;
+  }
+  $$('[data-copy]').forEach(b => b.onclick = async () => { const u = obsUrl(b.dataset.copy); try { await navigator.clipboard.writeText(u); toast('Copied · ' + u); } catch { prompt('OBS Browser Source URL (1920×1080):', u); } });
+  const syncOpen = () => { $('#openDisp').href = obsUrl('all'); };
+  $('#room').onchange = () => { room = $('#room').value.trim().replace(/[^\w-]/g, '') || rnd(); $('#room').value = room; syncOpen(); sig = ''; send(); };
+  syncOpen();
+
+  $('#take').onclick = () => { S.on = true; send(); };
+  $('#clear').onclick = () => { S.on = false; send(); };
+
+  await WH.load(m => ($('#data').textContent = m));
+  const ago = () => { const m = Math.round((Date.now() - Date.parse(WH.DB.updated)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const dataPill = () => { const e = $('#data'); e.textContent = `stats updated ${ago()}`; e.className = 'pill ' + (Date.now() - Date.parse(WH.DB.updated) < 36e5 * 3 ? 'ok' : ''); };
+  dataPill(); setInterval(dataPill, 30000);
+  $('#src').innerHTML = `<a href="${WH.DB.d.src}" target="_blank" style="color:var(--acc)">Warehouse Reference</a> · ${WH.DB.d.seasons.length} events · ${Object.keys(WH.DB.P).length} players`;
+  WH.onData(() => { dataPill(); toast('New stats from Warehouse Reference'); buildSeasons(); drawList(); sig = ''; send(); });
+
+  // ── segmented controls ──
+  const get = k => ({ cycOn: S.cycle.on ? '1' : '0', cycWhat: S.cycle.what, tkOn: S.ticker.on ? '1' : '0', tkKind: S.ticker.kind, tkFollow: S.ticker.follow ? '1' : '0' }[k] ?? String(S[k] ?? ''));
+  function setK(k, v) {
+    if (k === 'cycOn') { S.cycle.on = v === '1'; S.cycle.t0 = Date.now(); buildCycle(); }
+    else if (k === 'cycWhat') { S.cycle.what = v; S.cycle.t0 = Date.now(); buildCycle(); }
+    else if (k === 'tkOn') S.ticker.on = v === '1';
+    else if (k === 'tkKind') S.ticker.kind = v;
+    else if (k === 'tkFollow') S.ticker.follow = v === '1';
+    else if (k === 'mode') { S.mode = v; S.view = WH.VIEWS[v][0].key; if (S.cycle.what === 'views') S.cycle.on = false; }
+    else if (k === 'scope') { S.scope = v; if (S.season && !WH.inScope(WH.DB.S[S.season], v)) S.season = ''; }
+    else if (k === 'sport') { S.sport = v; if (S.season && v && WH.DB.S[S.season]?.sp !== v) S.season = ''; }
+    else S[k] = v;
+    refresh();
+  }
+  $$('.seg[data-k]').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (b) setK(g.dataset.k, b.dataset.v); });
+
+  function buildSeasons() {
+    const sel = $('#season'), list = WH.seasonsIn(S.scope, S.sport || null);
+    sel.innerHTML = `<option value="">All seasons (career)</option>` + list.map(s => `<option value="${s.id}">${WH.esc(s.short)}${s.final ? '' : ' · live'}</option>`).join('');
+    sel.value = S.season || '';
+    const tk = $('#tkSeason'), tl = WH.seasonsIn(S.ticker.scope || 'cl', S.ticker.sport || null);
+    tk.innerHTML = `<option value="">All seasons</option>` + tl.map(s => `<option value="${s.id}">${WH.esc(s.short)}</option>`).join('');
+    tk.value = S.ticker.season || '';
+  }
+  $('#season').onchange = e => { S.season = e.target.value; refresh(); };
+  $('#tkScope').onchange = e => { S.ticker.scope = e.target.value; S.ticker.season = ''; refresh(); };
+  $('#tkSport').onchange = e => { S.ticker.sport = e.target.value; S.ticker.season = ''; refresh(); };
+  $('#tkSeason').onchange = e => { S.ticker.season = e.target.value; refresh(); };
+  $('#tkSpeed').oninput = e => { S.ticker.speed = +e.target.value; $('#tkSpeedV').textContent = e.target.value + ' px/s'; send(); };
+  $('#secs').onchange = e => { S.cycle.secs = Math.max(3, Math.min(120, +e.target.value || 10)); S.cycle.t0 = Date.now(); refresh(); };
+  $('#stat').onchange = e => { S.stat = e.target.value; refresh(); };
+
+  function buildViews() {
+    const V = WH.VIEWS[S.mode], tk = (S.ticked[S.mode] ||= V.map(v => v.key));
+    if (!V.some(v => v.key === S.view)) S.view = V[0].key;
+    $('#views').innerHTML = V.map(v => `<div class="v${v.key === S.view ? ' on' : ''}" data-v="${v.key}"><input type="checkbox" ${tk.includes(v.key) ? 'checked' : ''}><span>${WH.esc(v.title)}</span></div>`).join('');
+  }
+  $('#views').onclick = e => {
+    const d = e.target.closest('.v'); if (!d) return;
+    const k = d.dataset.v, tk = S.ticked[S.mode];
+    if (e.target.tagName === 'INPUT') { const i = tk.indexOf(k); i < 0 ? tk.push(k) : tk.splice(i, 1); buildCycle(); refresh(); return; }
+    S.view = k;
+    // picking a graphic re-aligns the loop so it carries on from this one
+    if (S.cycle.on && S.cycle.what === 'views') { const i = S.cycle.list.indexOf(k); if (i >= 0) S.cycle.t0 = Date.now() - i * S.cycle.secs * 1000; }
+    refresh();
+  };
+  function buildCats() {
+    const v = WH.viewOf(S.mode, S.view);
+    $('#catRow').classList.toggle('hide', !(S.mode === 'player' && v.cat));
+    $('#statRow').classList.toggle('hide', !(S.mode === 'league' && v.key === 'board'));
+    $('#pmRow').classList.toggle('hide', !(S.mode === 'pool' && v.key === 'prank'));
+    $('#pqRow').classList.toggle('hide', !(S.mode === 'pool' && v.key === 'prank'));
+    $('#tfRow').classList.toggle('hide', !(S.mode === 'team' && v.key === 'results'));
+    $('#scopeBox').classList.toggle('hide', S.mode === 'pool');
+    const have = S.p ? WH.CAT_ORDER.filter(c => WH.playerAgg(S.p, Object.assign({}, S, { season: S.season || null, sport: S.sport || null }))[c]) : WH.CAT_ORDER;
+    $('#cats').innerHTML = `<button data-c="" class="${S.cat ? '' : 'on'}">Auto</button>` + WH.CAT_ORDER.filter(c => (!S.sport || WH.CAT[c].sp === S.sport)).map(c => `<button data-c="${c}" class="${S.cat === c ? 'on' : ''}" ${have.includes(c) ? '' : 'style="opacity:.4"'}>${WH.CAT[c].lab}</button>`).join('');
+    const opts = [];
+    for (const c of WH.CAT_ORDER) { if (S.sport && WH.CAT[c].sp !== S.sport) continue; for (const k of WH.CAT[c].ranks) if (WH.sm(c, k).hi != null) opts.push([`${c}:${k}`, `${WH.SPORTS[WH.CAT[c].sp].lab} · ${WH.CAT[c].lab} · ${WH.sm(c, k).long}`]); }
+    $('#stat').innerHTML = opts.map(([v, l]) => `<option value="${v}">${WH.esc(l)}</option>`).join('');
+    if (!opts.some(o => o[0] === S.stat)) S.stat = opts[0]?.[0] || '';
+    $('#stat').value = S.stat;
+  }
+  $('#cats').onclick = e => { const b = e.target.closest('button'); if (b) { S.cat = b.dataset.c; refresh(); } };
+
+  // ── picker ──
+  const ES = () => Object.assign({}, S, { season: S.season || null, sport: S.sport || null });
+  let listIds = [];
+  function drawList() {
+    const q = $('#q').value.trim().toLowerCase(), E = ES();
+    const pf = $('#pfilter');
+    if (S.mode === 'team' || S.mode === 'league') {
+      $('#pickH').firstChild.textContent = 'Teams ';
+      pf.classList.add('hide');
+      const ids = new Set(); WH.scopeSeasons(E).forEach(s => s.stand.forEach(x => ids.add(x.t)));
+      listIds = [...ids].filter(t => !q || WH.T(t).n.toLowerCase().includes(q)).sort((a, b) => WH.T(a).n.localeCompare(WH.T(b).n));
+      $('#list').innerHTML = listIds.map(t => { const r = WH.teamRecord(t, E); return `<div class="it${S.t === t ? ' a' : ''}${S.compare && S.t2 === t ? ' b' : ''}" data-id="${t}">${WH.logoHTML(t, 'lg')}<span><b>${WH.esc(WH.T(t).n)}</b><i>${r.w}-${r.l} · ${r.titles.length} titles · ${r.n} events</i></span><button class="bb">B</button>${S.t === t ? '<span class="tag">A</span>' : S.compare && S.t2 === t ? '<span class="tag">B</span>' : ''}</div>`; }).join('');
+      return;
+    }
+    if (S.mode === 'pool') {
+      $('#pickH').firstChild.textContent = 'Pool players ';
+      pf.classList.add('hide');
+      const rows = WH.poolRows().filter(r => !q || r.n.toLowerCase().includes(q));
+      listIds = rows.map(r => r.n);
+      $('#list').innerHTML = rows.map(r => { const pid = WH.pidByName(r.n); return `<div class="it${S.pp === r.n ? ' a' : ''}${S.compare && S.pp2 === r.n ? ' b' : ''}" data-id="${WH.esc(r.n)}"><img src="${WH.esc(pid ? WH.face(pid) : WH.face(''))}" alt=""><span><b>${WH.esc(r.n)}</b><i>${r.drafted} drafts · pick ${r.pick.toFixed(1)} · impact ${r.impact}</i></span><button class="bb">B</button>${S.pp === r.n ? '<span class="tag">A</span>' : S.compare && S.pp2 === r.n ? '<span class="tag">B</span>' : ''}</div>`; }).join('');
+      return;
+    }
+    $('#pickH').firstChild.textContent = 'Players ';
+    pf.classList.remove('hide');
+    // filter: everyone in this scope, or one team's players
+    const teams = new Set(); WH.scopeSeasons(E).forEach(s => s.stand.forEach(x => teams.add(x.t)));
+    const cur = pf.value;
+    pf.innerHTML = `<option value="">Everyone in scope</option><option value="*">Every player ever</option>` + [...teams].sort((a, b) => WH.T(a).n.localeCompare(WH.T(b).n)).map(t => `<option value="${t}">${WH.esc(WH.T(t).n)}</option>`).join('');
+    pf.value = [...pf.options].some(o => o.value === cur) ? cur : '';
+    const ok = new Set(WH.scopeSeasons(E).map(s => s.id));
+    const by = {};
+    for (const l of WH.DB.d.lines) if ((pf.value === '*' || ok.has(l.s)) && (!pf.value || pf.value === '*' || l.t === pf.value)) (by[l.p] ||= new Set()).add(l.s);
+    listIds = Object.keys(by).filter(p => !q || WH.P(p).n.toLowerCase().includes(q)).sort((a, b) => (WH.P(a).l || WH.P(a).n).localeCompare(WH.P(b).l || WH.P(b).n));
+    $('#list').innerHTML = listIds.map(p => { const tm = WH.teamOf(p, E); return `<div class="it${S.p === p ? ' a' : ''}${S.compare && S.p2 === p ? ' b' : ''}" data-id="${p}"><img src="${WH.esc(WH.face(p))}" alt=""><span><b>${WH.esc(WH.P(p).n)}</b><i>${tm ? WH.esc(WH.T(tm).n) + ' · ' : ''}${by[p].size} event${by[p].size === 1 ? '' : 's'}</i></span><button class="bb">B</button>${S.p === p ? '<span class="tag">A</span>' : S.compare && S.p2 === p ? '<span class="tag">B</span>' : ''}</div>`; }).join('');
+  }
+  $('#q').oninput = drawList;
+  $('#pfilter').onchange = () => { drawList(); buildCycle(); send(); };
+  $('#list').onclick = e => {
+    const it = e.target.closest('.it'); if (!it) return;
+    const id = it.dataset.id, isB = !!e.target.closest('.bb');
+    const [a, b] = S.mode === 'pool' ? ['pp', 'pp2'] : S.mode === 'player' ? ['p', 'p2'] : ['t', 't2'];
+    if (isB) { S[b] = id; S.compare = true; $('#cmp').checked = true; }
+    else S[a] = id;
+    if (S.mode === 'league' && !isB) { S.mode = 'team'; S.view = 'tcard'; }
+    if (S.cycle.on && (S.cycle.what === 'players' || S.cycle.what === 'teams')) { const i = S.cycle.list.indexOf(id); if (i >= 0) S.cycle.t0 = Date.now() - i * S.cycle.secs * 1000; }
+    refresh();
+  };
+  $('#cmp').onchange = e => { S.compare = e.target.checked; refresh(); };
+  $('#swap').onclick = () => { const [a, b] = S.mode === 'pool' ? ['pp', 'pp2'] : S.mode === 'player' ? ['p', 'p2'] : ['t', 't2']; [S[a], S[b]] = [S[b], S[a]]; refresh(); };
+
+  // ── cycle list follows what's on the page ──
+  function buildCycle() {
+    const C = S.cycle, E = ES();
+    if (C.what === 'views') C.list = (S.ticked[S.mode] || []).filter(k => WH.VIEWS[S.mode].some(v => v.key === k));
+    else if (C.what === 'players') C.list = S.mode === 'pool' ? WH.poolRows().filter(r => S.pq === 'all' || r.q).map(r => r.n) : listIds.slice(0, 60);
+    else if (C.what === 'teams') { const ids = new Set(); WH.scopeSeasons(E).forEach(s => s.stand.forEach(x => ids.add(x.t))); C.list = [...ids]; }
+    else if (C.what === 'seasons') C.list = WH.seasonsIn(S.scope, S.sport || null).map(s => s.id);
+    else if (C.what === 'stats') C.list = [...$('#stat').options].map(o => o.value);
+    const n = C.list.length;
+    $('#cycHint').textContent = C.on ? (n > 1 ? `Cycling ${n} ${C.what === 'views' ? 'graphics' : C.what} every ${C.secs}s — keeps running if this page closes.` : 'Need at least two to cycle.') : `Would cycle ${n} ${C.what === 'views' ? 'graphics' : C.what}.`;
+    if (C.what === 'players' && S.mode === 'pool') { if (!['pcard'].includes(S.view)) S.view = 'pcard'; }
+    else if (C.what === 'players' && S.mode !== 'player') { S.mode = 'player'; }
+    if (C.what === 'teams' && S.mode !== 'team') { S.mode = 'team'; S.view = 'tcard'; }
+  }
+
+  function syncSegs() { $$('.seg[data-k]').forEach(g => { const v = get(g.dataset.k); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }); }
+  function refresh() {
+    if (S.cycle.what === 'players' && S.cycle.on) {
+      if (S.mode === 'pool') S.pp = S.pp || S.cycle.list[0];
+    }
+    buildSeasons(); buildViews(); buildCats(); drawList(); buildCycle(); syncSegs();
+    $('#cmp').checked = !!S.compare;
+    $('#secs').value = S.cycle.secs; $('#tkSpeed').value = S.ticker.speed; $('#tkSpeedV').textContent = S.ticker.speed + ' px/s';
+    $('#tkOwn').classList.toggle('hide', !!S.ticker.follow);
+    $('#tkScope').value = S.ticker.scope || 'cl'; $('#tkSport').value = S.ticker.sport || '';
+    const ns = WH.scopeSeasons(ES()).length;
+    $('#scopeHint').textContent = S.season ? 'one season' : `${ns} season${ns === 1 ? '' : 's'} combined`;
+    send();
+  }
+  // first visit: open on the most recent Captains' League event and a player who played in it
+  if (!S.p) { const s = WH.seasonsIn('cl').slice(-1)[0]; const l = s && WH.DB.d.lines.find(x => x.s === s.id); if (l) S.p = l.p; }
+  refresh();
+})();
+</script>
+</body>
+</html>

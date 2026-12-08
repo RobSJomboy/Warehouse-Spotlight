@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse Spotlight · Display</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="wh.css?v=20261208.2">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  #wait { position: fixed; left: 24px; bottom: 20px; font: 600 16px 'Barlow Condensed', sans-serif; color: #8ea3bd; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="wait">LOADING…</div>
+<script src="wh.js?v=20261208.2"></script>
+<script>
+'use strict';
+// OBS Browser Source, 1920×1080:  display.html?room=<room>
+//   &layer=panel   only the graphic panel        &layer=ticker   only the bottom ticker
+//   &bg=clear      transparent background regardless of the control setting
+(async () => {
+  const params = new URLSearchParams(location.search);
+  const ROOM = params.get('room') || '';
+  const stage = WH.createStage(document.getElementById('app'), { layer: params.get('layer') || 'all' });
+  const fit = () => { stage.el.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080) || 1})`; };
+  addEventListener('resize', fit); fit();
+
+  // a Browser Source that isn't being rendered stops the animation clock; paint end states instead
+  let t0 = document.timeline.currentTime;
+  setInterval(() => { const t = document.timeline.currentTime; document.documentElement.classList.toggle('no-anim', t === t0); t0 = t; }, 1500);
+
+  const wait = document.getElementById('wait');
+  let S = { on: false }, lastSeq = 0;
+  const draw = () => {
+    if (params.get('bg') === 'clear' || params.get('layer') === 'ticker') S.bg = 'clear';
+    stage.render(S);
+  };
+  // the control page runs a newer build than this copy: reload with fresh files (OBS caches hard)
+  let reloading = false;
+  function stale(s) {
+    if (!(s.build > WH.BUILD) || reloading) return;
+    reloading = true;
+    const tried = params.get('_v'), go = v => { params.set('_v', v); location.replace(location.pathname + '?' + params); };
+    if (tried !== String(s.build)) go(s.build);
+    else setTimeout(() => go(s.build + '.' + Date.now()), 60000);
+  }
+  function apply(s) {
+    if (!s || s.app !== 'wh' || !(s.seq > lastSeq)) return;
+    stale(s);
+    if (!WH.hasView(s)) return;
+    lastSeq = s.seq;
+    S = s;
+    if (WH.DB.d) draw();
+  }
+  WH.load(msg => { if (ROOM) wait.textContent = msg.toUpperCase(); });
+  if (!ROOM) wait.textContent = 'NO ROOM — OPEN THIS FROM THE CONTROL PAGE';
+  else WH.subscribe(WH.hubOf(params), ROOM, apply);
+  await WH.DB.ready;
+  wait.style.display = 'none';
+  draw();
+})();
+</script>
+</body>
+</html>
