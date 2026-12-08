@@ -9,7 +9,7 @@
 // ════════════════════════════════════════════════════════════════════════
 const WH = (() => {
   // bump on every deploy, together with the ?v= on wh.js / wh.css in control.html and display.html
-  const BUILD = 20261208.2;
+  const BUILD = 20261208.3;
   const HUB_DEFAULT = 'https://jomboy-relay.jomboymedia.workers.dev';
   const DATA_URL = 'data/wh.json', POOL_URL = 'data/pool.json', CAPT_URL = 'data/captains.json';
   const POLL_MS = 90 * 1000;
@@ -134,6 +134,18 @@ const WH = (() => {
     if (!r.ok) throw new Error(url + ' ' + r.status);
     return r.json();
   }
+  // Captains' League season names, the way the show says them. A season past the list falls back to "Season N".
+  const CL_NICK = { 1: '', 2: 'The Deuce', 3: 'The Deuce 2', 4: 'The Quartet' };
+  function clName(s) {
+    if (s.g !== 'CL' || !s.cl || s.test) return;
+    const sp = { blitz: 'Blitzball', floor: 'Floorball', wall: 'Wallball' }[s.sp] || '';
+    const nick = CL_NICK[s.cl];
+    s.title = s.cl === 1 ? "Captains League" : `Captains League Season ${s.cl}${nick ? ` ‘${nick}’` : ''}`;
+    s.short = `${s.cl === 1 ? 'Captains League' : nick || `CL Season ${s.cl}`} · ${sp}`;
+    s.full = `${s.title} · ${sp}`;
+    s.big = s.cl === 1 ? 'Captains League' : nick || `Season ${s.cl}`;
+    s.kicker = s.cl === 1 ? 'Captains League · Season 1' : `Captains League Season ${s.cl}`;
+  }
   function index(d) {
     DB.d = d; DB.updated = d.updated;
     DB.P = d.players; DB.T = d.teams; DB.S = {};
@@ -146,7 +158,7 @@ const WH = (() => {
       const p = Object.keys(d.players).find(k => norm(d.players[k].n) === norm(pn));
       if (t) DB.C[t] = { p: p || null, n: p ? d.players[p].n : pn };
     }
-    d.seasons.forEach((s, i) => { s.i = i; DB.S[s.id] = s; });
+    d.seasons.forEach((s, i) => { s.i = i; DB.S[s.id] = s; clName(s); });
     // chronology within a league family: CL by year, Battles by number
     for (const s of d.seasons) s.ord = (s.yr || 0) * 100 + (s.num || 0);
     // the abbreviations the site's own stat tables use (KNST, FRZR …), latest event wins
@@ -553,7 +565,7 @@ const WH = (() => {
     const fs = clamp(Math.floor((c.H - 60) / list.length * .42), 15, 30);
     return `<div class="champs" style="--fs:${fs}px"><div class="rkh"><b>Champions${S.scope === 'all' ? '' : ' · ' + esc(SCOPES[S.scope || 'cl'])}</b></div>` + list.map(s => {
       const ch = s.stand.find(x => x.fin === 'Champion'), ru = s.stand.find(x => x.fin === 'Runner-Up');
-      return `<div class="ch">${sportTag(s.sp)}<span class="sn">${esc(s.short)}</span>${ch ? logoHTML(ch.t, 'lgs') + `<b>${esc(T(ch.t).n)}</b><i>${ch.w}-${ch.l}</i>` : '<b class="tbd">IN PROGRESS</b><i></i>'}` +
+      return `<div class="ch">${sportTag(s.sp)}<span class="sn">${esc(s.big || s.short)}</span>${ch ? logoHTML(ch.t, 'lgs') + `<b>${esc(T(ch.t).n)}</b><i>${ch.w}-${ch.l}</i>` : '<b class="tbd">IN PROGRESS</b><i></i>'}` +
         (c.slim ? '' : `<em>${s.mvpId ? faceHTML(s.mvpId, 'fcx') + 'MVP ' + esc(P(s.mvpId).n) : ru ? 'over ' + esc(T(ru.t).n) : ''}</em>`) + '</div>';
     }).join('') + '</div>';
   }
@@ -576,12 +588,12 @@ const WH = (() => {
     const vals = rows.map(r => r[m]), mx = Math.max(...vals), mn = Math.min(...vals);
     const w = v => M.lo ? 15 + 85 * (mx - v) / ((mx - mn) || 1) : m === 'fvr' ? 15 + 85 * (v - mn) / ((mx - mn) || 1) : 15 + 85 * v / (mx || 1);
     const rh = Math.floor((c.H - 64) / n);
-    return `<div class="board pool" style="--rh:${rh}px"><div class="rkh"><b>${esc(M.lab)}</b><i>${S.pq === 'all' ? 'ALL POOL PLAYERS' : 'QUALIFIED · 8+ DRAFTS'} · CL1–CL3</i></div>` +
+    return `<div class="board pool" style="--rh:${rh}px"><div class="rkh"><b>${esc(M.lab)}</b><i>${S.pq === 'all' ? 'ALL POOL PLAYERS' : 'QUALIFIED · 8+ DRAFTS'} · SEASONS 1–3</i></div>` +
       rows.map((r, i) => { const pid = pidByName(r.n); return `<div class="br${i < 3 ? ' top' : ''}"><span class="n">${i + 1}</span>${pid ? faceHTML(pid, 'fcs') : `<img class="fcs none" src="${NO_FACE}" alt="">`}<span class="pn">${esc(r.n)}</span><span class="dr">${r.drafted}×</span><span class="bar"><i style="width:${clamp(w(r[m]), 6, 100)}%;--sc:#2FB6E0"></i></span><b>${M.f(r[m])}</b></div>`; }).join('') + '</div>';
   }
   function vPoolCard(c, name) {
     const r = poolRows().find(x => x.n === name) || poolRows().find(x => pidByName(x.n) === name);
-    if (!r) return empty('Not in the draft pool', 'The one-sheet covers CL1–CL3 draft picks.');
+    if (!r) return empty('Not in the draft pool', 'The one-sheet covers Captains League Seasons 1–3 draft picks.');
     const rnd = [r.r1, r.r2, r.r3, r.r4], mx = Math.max(...rnd, 1);
     const sp = [['BIP', r.bip], ['Slap', r.slap], ['Blitz', r.blitz], ['Floor', r.floor], ['Golf', r.golf]];
     return `<div class="pcard${c.slim ? ' slim' : ''}"><div class="tsum"><div><b>${r.drafted}</b><i>DRAFTED</i></div><div><b>${r.pick.toFixed(1)}</b><i>AVG PICK</i></div><div><b>${r.fin.toFixed(2)}</b><i>AVG FINISH</i></div><div><b>${r.titles}</b><i>TITLES</i></div></div>` +
@@ -591,7 +603,7 @@ const WH = (() => {
   }
   function vPoolRounds(c) {
     const R = DB.pool?.rounds || [];
-    return `<div class="tape tt"><div class="rkh"><b>Where the winners came from</b><i>CL1–CL3 DRAFTS</i></div><table class="rtab"><tr class="cath"><td></td><td>Picks</td><td>Avg finish</td><td>Won title</td><td>Avg impact</td></tr>${R.map(x => `<tr><td class="k">Round ${x.r}</td><td>${x.picks}</td><td>${x.fin.toFixed(2)}</td><td>${Math.round(x.title * 100)}%</td><td class="win">${x.impact}</td></tr>`).join('')}</table>` +
+    return `<div class="tape tt"><div class="rkh"><b>Where the winners came from</b><i>SEASONS 1–3 DRAFTS</i></div><table class="rtab"><tr class="cath"><td></td><td>Picks</td><td>Avg finish</td><td>Won title</td><td>Avg impact</td></tr>${R.map(x => `<tr><td class="k">Round ${x.r}</td><td>${x.picks}</td><td>${x.fin.toFixed(2)}</td><td>${Math.round(x.title * 100)}%</td><td class="win">${x.impact}</td></tr>`).join('')}</table>` +
       `<p class="foot">Top 20 single-event impact: ${Object.entries(DB.pool?.top20 || {}).map(([k, v]) => `Rd ${k}: <b>${v}</b>`).join(' · ')}</p></div>`;
   }
   function vPoolSteals(c) {
@@ -725,22 +737,22 @@ const WH = (() => {
       }
       if (mode === 'team') {
         if (view.needT && !E.t) return half('x', 'Pick a team', sc, '');
-        if (!view.needT) { const s = seasonFor(E, null, E.t); return half('x', s ? s.short : 'Pick a season', s ? `${SPORTS[s.sp]?.lab.toUpperCase() || ''} · ${SCOPES[s.g.toLowerCase()] ? SCOPE_SHORT[s.g.toLowerCase()] : ''}` : sc, s ? `${s.stand.length} TEAMS · ${s.games.length} GAMES${s.final ? '' : ' · LIVE'}` : ''); }
+        if (!view.needT) { const s = seasonFor(E, null, E.t); return half('x', s ? (s.big || s.short) : 'Pick a season', s ? (s.kicker ? `${s.kicker.toUpperCase()} · ${SPORTS[s.sp]?.lab.toUpperCase() || ''}` : `${SPORTS[s.sp]?.lab.toUpperCase() || ''} · ${SCOPES[s.g.toLowerCase()] ? SCOPE_SHORT[s.g.toLowerCase()] : ''}`) : sc, s ? `${s.stand.length} TEAMS · ${s.games.length} GAMES${s.final ? '' : ' · LIVE'}` : ''); }
         const meta = t => { const r = teamRecord(t, E), cp = captainOf(t); return `${cp ? `CAPTAIN ${cp.n} · ` : ''}${r.w}-${r.l} · ${r.titles.length} TITLE${r.titles.length === 1 ? '' : 'S'} · ${r.n} EVENTS`; };
         return half('t', E.t, sc, meta(E.t)) + (two ? half('t', E.t2, sc, meta(E.t2)) + '<div class="vs">VS</div>' : '');
       }
       if (mode === 'league') {
-        if (view.season) { const s = seasonFor(E); return half('x', s ? s.short : 'Pick a season', s ? `${SPORTS[s.sp]?.lab.toUpperCase() || ''}` : sc, s ? `${s.stand.length} TEAMS · ${s.games.length} GAMES${s.final ? '' : ' · LIVE'}` : ''); }
+        if (view.season) { const s = seasonFor(E); return half('x', s ? (s.big || s.short) : 'Pick a season', s ? (s.kicker ? `${s.kicker.toUpperCase()} · ${SPORTS[s.sp]?.lab.toUpperCase() || ''}` : `${SPORTS[s.sp]?.lab.toUpperCase() || ''}`) : sc, s ? `${s.stand.length} TEAMS · ${s.games.length} GAMES${s.final ? '' : ' · LIVE'}` : ''); }
         return half('x', view.key === 'champs' ? 'Champions' : view.key === 'leaders' ? `${SPORTS[E.sport || 'blitz'].lab} leaders` : 'Leaderboard', sc, 'WAREHOUSE REFERENCE');
       }
       // pool
       if (view.needP) {
         const pid = pidByName(E.pp) || null;
-        if (!E.pp) return half('x', 'Pick a pool player', 'CL1–CL3 DRAFT POOL', '');
+        if (!E.pp) return half('x', 'Pick a pool player', 'SEASONS 1–3 DRAFT POOL', '');
         const r = poolRows().find(x => x.n === E.pp);
-        return pid ? half('p', pid, 'CL1–CL3 DRAFT POOL', r ? `${r.drafted} DRAFTS · ${r.q ? 'QUALIFIED' : 'UNDER 8 DRAFTS'}` : '') : half('x', E.pp, 'CL1–CL3 DRAFT POOL', r ? `${r.drafted} DRAFTS` : '');
+        return pid ? half('p', pid, 'SEASONS 1–3 DRAFT POOL', r ? `${r.drafted} DRAFTS · ${r.q ? 'QUALIFIED' : 'UNDER 8 DRAFTS'}` : '') : half('x', E.pp, 'SEASONS 1–3 DRAFT POOL', r ? `${r.drafted} DRAFTS` : '');
       }
-      return half('x', "Captains' League pool", 'CL1–CL3 · 12 DRAFTS · 148 PICKS', 'DRAFT BOARDS + WAREHOUSE REFERENCE');
+      return half('x', "Captains' League pool", 'SEASONS 1–3 · 12 DRAFTS · 148 PICKS', 'DRAFT BOARDS + WAREHOUSE REFERENCE');
     }
 
     function render(S) {
@@ -771,7 +783,7 @@ const WH = (() => {
       }
       const s = view.season ? seasonFor(E, mode === 'player' ? E.p : null, mode === 'team' ? E.t : null) : null;
       const vtTitle = two && (view.key === 'card' || view.key === 'tcard') ? 'Head to head' : view.title;
-      const tag = mode === 'pool' ? 'CL1–CL3' : view.season && s ? s.short : scopeLabel(E);
+      const tag = mode === 'pool' ? 'SEASONS 1–3' : view.season && s ? s.short : scopeLabel(E);
       const catTag = view.cat && mode === 'player' && E.p ? (() => { const c = pickCat(playerAgg(E.p, E), E); return c ? CAT[c].lab : ''; })() : '';
       vt.innerHTML = `<b>${esc(vtTitle)}</b><span>${[catTag, tag, mode === 'pool' ? 'CL DRAFT BOARDS' : 'WAREHOUSE REFERENCE', cyc ? `AUTO ${cyc.i + 1}/${cyc.n}` : ''].filter(Boolean).map(esc).join(' · ')}</span>`;
       const bk = JSON.stringify([hk, view.key, E.cat, E.stat, E.pm, E.pq, E.sport, s?.id, bot]);
@@ -884,5 +896,5 @@ const WH = (() => {
 
   return { BUILD, DB, load, onData, SPORTS, CAT, CAT_ORDER, STAT, SCOPES, VIEWS, viewOf, hasView, POOL_M, P, T, tAbbr, face, logoHTML, faceHTML, tColor,
     seasonsIn, inScope, playerAgg, poolOf, board, honors, teamRecord, teamOf, scopeSeasons, seasonFor, poolRows, pidByName, fmt, statLab, effective, cycleInfo,
-    createStage, esc, sm, hubOf, publisher, subscribe, SAFE_DEFAULT, ALLJM };
+    createStage, esc, sm, clName, hubOf, publisher, subscribe, SAFE_DEFAULT, ALLJM };
 })();

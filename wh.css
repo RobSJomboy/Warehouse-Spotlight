@@ -331,3 +331,6 @@ html.no-anim .hd.in, html.no-anim .vw.in, html.no-anim .ticker.on { animation: n
 .capt b { font: 700 26px/1 var(--head); text-transform: uppercase; }
 .sr .tn small { display: block; font: 700 calc(var(--fs) * .42)/1.2 var(--cond); letter-spacing: .1em; color: var(--gold); margin-top: 3px; }
 .tki small { color: var(--gold); }
+/* column look: named seasons ("The Deuce 2") wrap small so the champion keeps the room */
+.stage.slim .ch { grid-template-columns: 74px minmax(0, .8fr) auto minmax(0, 1.8fr) auto; }
+.stage.slim .ch .sn { white-space: normal; font-size: calc(var(--fs) * .72); line-height: 1.05; }

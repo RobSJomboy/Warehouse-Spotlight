@@ -17,7 +17,7 @@ OBS show graphics for The Warehouse Games: Captains' League, Warehouse Cup and t
 | Players | Player card (every sport, with a league rank under each stat, plus titles and MVPs), percentile ranks, season by season, game log. Compare two players for a head-to-head tale of the tape. |
 | Teams | Team card (record, titles, event by event, best player by category), standings, results, team leaders. Compare two teams for their record against each other. |
 | League | Leaderboard for any stat, league leaders by sport, champions with MVPs, standings, results. |
-| Draft pool | The CL1–CL3 pool one-sheet: rankings by any metric, a draft profile per player, where the winners came from, steals and reaches. |
+| Draft pool | The Seasons 1–3 pool one-sheet: rankings by any metric, a draft profile per player, where the winners came from, steals and reaches. |
 
 - **Scope:** Captains' League, Warehouse Cup, Other or All; any sport; one season or every season combined (career).
 - **Looks:** *Between cams* (400–1520 × 48–895, the Savant Spotlight frame) or *Column (All-JM)* (1392–1920 × 38–1042).
@@ -36,7 +36,7 @@ OBS show graphics for The Warehouse Games: Captains' League, Warehouse Cup and t
 - It commits only when a number changed.
 - Displays re-read the file every 90 seconds and redraw on their own.
 
-A new Captains' League event shows up with no code change. It appears on the CL league pages and gets CL numbering by year: 2024 = CL1, 2027 = CL4.
+A new Captains' League event shows up with no code change. It appears on the CL league pages and gets numbered by year (2024 = Season 1). Season names live in `CL_NICK` in `wh.js`: Captains League, Season 2 ‘The Deuce’, Season 3 ‘The Deuce 2’, Season 4 ‘The Quartet’. A season past the list shows as "Season N" until you add its name.
 
 How the numbers are put together:
 
@@ -50,7 +50,7 @@ How the numbers are put together:
 - Ranks for rate stats count only qualified players: at least 35% of a regular's workload in that pool.
 - Dress rehearsals are listed but kept out of careers, leaders and the ticker.
 
-`data/pool.json` is the CL1–CL3 draft-pool one-sheet. Draft boards aren't on the site, so it's static: update it by hand after a draft.
+`data/pool.json` is the Seasons 1–3 draft-pool one-sheet. Draft boards aren't on the site, so it's static: update it by hand after a draft.
 
 ## Run locally
 
