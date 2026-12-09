@@ -9,9 +9,9 @@
 // ════════════════════════════════════════════════════════════════════════
 const WH = (() => {
   // bump on every deploy, together with the ?v= on wh.js / wh.css in control.html and display.html
-  const BUILD = 20261209.2;
+  const BUILD = 20261209.3;
   const HUB_DEFAULT = 'https://jomboy-relay.jomboymedia.workers.dev';
-  const DATA_URL = 'data/wh.json', POOL_URL = 'data/pool.json', CAPT_URL = 'data/captains.json';
+  const DATA_URL = 'data/wh.json', POOL_URL = 'data/pool.json', CAPT_URL = 'data/captains.json', PHOTO_URL = 'data/photos.json';
   const POLL_MS = 90 * 1000;
 
   // the same two frames as Savant Spotlight: between the host cams, or the All-JM column on the right
@@ -223,6 +223,12 @@ const WH = (() => {
   function index(d) {
     DB.d = d; DB.updated = d.updated;
     DB.P = d.players; DB.T = d.teams; DB.S = {};
+    // our own headshots (data/photos.json) fill in players the site has no photo for
+    for (const [n, src] of Object.entries(DB.photos || {})) {
+      if (n.startsWith('_')) continue;
+      const k = Object.keys(d.players).find(k => d.players[k].n.toLowerCase() === n.toLowerCase());
+      if (k) d.players[k].img = src;
+    }
     // captains: team id -> player id (data/captains.json is keyed by names, the way people write them)
     // DB.CS[season number][team id] = { p, n, nick } · DB.CAPS[key] = one captain across seasons
     DB.CS = {}; DB.CAPS = {};
@@ -261,8 +267,8 @@ const WH = (() => {
       onMsg && onMsg('loading Warehouse stats');
       for (let i = 0; ; i++) {
         try {
-          const [d, pool, capt] = await Promise.all([fetchJSON(DATA_URL), fetchJSON(POOL_URL).catch(() => null), fetchJSON(CAPT_URL).catch(() => ({}))]);
-          DB.capt = capt || {};
+          const [d, pool, capt, photos] = await Promise.all([fetchJSON(DATA_URL), fetchJSON(POOL_URL).catch(() => null), fetchJSON(CAPT_URL).catch(() => ({})), fetchJSON(PHOTO_URL).catch(() => ({}))]);
+          DB.capt = capt || {}; DB.photos = photos || {};
           index(d); DB.pool = pool;
           break;
         } catch (e) {
