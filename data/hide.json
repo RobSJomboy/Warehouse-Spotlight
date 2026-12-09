@@ -1,0 +1,9 @@
+{
+  "_note": "Games to leave out everywhere (test runs posted on Warehouse Reference). Remove an id to bring a game back.",
+  "games": {
+    "2b815eb2-1c78-426c-8ea1-9830e81191e2": "Season 4 Wallball test: Rippers 21-5 Freezers",
+    "2c67d475-75a4-4c5d-a9d2-072cd634778a": "Season 4 Wallball test: Freezers 4-2 Rippers",
+    "b0752e2e-fa31-484d-8ac9-d683507029b4": "Season 4 Wallball test: Rippers 21-4 Platoon",
+    "cc392c82-7c6f-47f8-9d94-94e0d7ef516a": "Season 4 Wallball test: Rippers 6-21 Platoon"
+  }
+}

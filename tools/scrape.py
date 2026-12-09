@@ -12,6 +12,8 @@ Polite by design: 4 requests at a time, and a finished season's game pages are o
 once (the nightly FULL run re-checks them in case a stat was corrected).
 """
 import json, os, re, sys, time, html as H, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sheet
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
@@ -182,6 +184,9 @@ def ip_outs(v):
     return int(w or 0) * 3 + int(f or 0)
 
 
+HIDE = set(json.load(open(os.path.join(ROOT, 'data', 'hide.json'))).get('games', {})) if os.path.exists(os.path.join(ROOT, 'data', 'hide.json')) else set()
+
+
 def main():
     t0 = time.time()
     prev = {}
@@ -288,6 +293,20 @@ def main():
                 for r in rows:
                     pid = idof(r[0][1], 'players')
                     pl.setdefault(pid, {'n': r[0][0], 'f': '', 'l': '', 'img': None})
+        # test games (data/hide.json) come out; a season that loses any gets its standings rebuilt from what's left
+        gone = [g for g in s['games'] if g['id'] in HIDE]
+        if gone:
+            s['games'] = [g for g in s['games'] if g['id'] not in HIDE]
+            game_ids = [x for x in game_ids if x[1] not in HIDE]
+            rec = {}
+            for g in s['games']:
+                for t in (g['a'], g['h']):
+                    rec.setdefault(t, {'t': t, 'w': 0, 'l': 0, 'fin': None})
+                if g['w']:
+                    rec[g['w']]['w'] += 1
+                    rec[g['h'] if g['w'] == g['a'] else g['a']]['l'] += 1
+            s['stand'] = list(rec.values())
+            s['champ'] = s['mvp'] = None
         s['final'] = any(x['fin'] == 'Champion' for x in s['stand'])
         if s['mvp']:
             s['mvpId'] = next((k for k, v in pl.items() if v['n'] == s['mvp']), None)
@@ -311,12 +330,48 @@ def main():
     for k in fake:
         pl.pop(k, None)
 
+    # 7 · Ball in Play, Golfball and Slapball from the Google Sheet (the site doesn't carry them).
+    #     If the sheet can't be read this run, the last good copy of those sports is kept.
+    rosters = {}
+    try:
+        sh_seasons, sh_lines, rosters = sheet.build(pl, teams)
+        for s in sh_seasons:
+            seasons[s['id']] = s
+        lines += sh_lines
+    except Exception as e:
+        print(f'sheet skipped ({e}); keeping the last sheet data')
+        for s in prev.get('seasons', []):
+            if s.get('src') == 'sheet':
+                seasons[s['id']] = s
+        lines += [l for l in prev.get('lines', []) if l.get('src') == 'sheet']
+        for k, v in prev.get('players', {}).items():
+            pl.setdefault(k, v)
+        for k, v in prev.get('teams', {}).items():
+            teams.setdefault(k, v)
+        rosters = {k: v for k, v in prev.get('rosters', {}).items() if k.startswith('sh-')}
+    # site seasons: a roster is whoever logged a line for the team
+    for s in seasons.values():
+        if s.get('src') == 'sheet' or s['id'] in rosters:
+            continue
+        ro = {}
+        for l in lines:
+            if l['s'] == s['id'] and l.get('t'):
+                ro.setdefault(l['t'], [])
+                if l['p'] not in ro[l['t']]:
+                    ro[l['t']].append(l['p'])
+        rosters[s['id']] = {t: sorted(v) for t, v in ro.items()}
+    for s in seasons.values():
+        s['short'] = short_name(s)
+        # Captains' League placings for the site's events too (it only marks champion and runner-up)
+        if s['g'] == 'CL' and s.get('src') != 'sheet' and s['final']:
+            sheet.place(s)
+
     data = {
         'v': 1, 'updated': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'src': BASE,
         'players': pl, 'teams': teams,
         'leagues': {k: dict(v, g=groups.get(k, 'OT'), sp=next((SPORT_OF.get(x['display_name']) for x in objs_with(lflight, '"display_name"') if x.get('id') == v['sport_id']), None)) for k, v in leagues.items()},
         'seasons': sorted(seasons.values(), key=season_key),
-        'lines': lines, 'games': games,
+        'lines': lines, 'games': games, 'rosters': rosters,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     body = json.dumps(data, separators=(',', ':'), ensure_ascii=False)
@@ -330,7 +385,7 @@ def main():
 
 def short_name(s):
     code = s.get('code') or ''
-    sp = {'blitz': 'Blitzball', 'floor': 'Floorball', 'wall': 'Wallball'}.get(s['sp'], s['sp'].title())
+    sp = {'blitz': 'Blitzball', 'floor': 'Floorball', 'wall': 'Wallball', 'bip': 'Ball in Play', 'golf': 'Golfball', 'slap': 'Slapball', 'curl': 'Curling'}.get(s['sp'], s['sp'].title())
     if s.get('test'):
         return s['n']
     if s['g'] == 'CL' and s.get('cl'):

@@ -6,7 +6,7 @@
 <title>Warehouse Spotlight · Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="wh.css?v=20261208.3">
+<link rel="stylesheet" href="wh.css?v=20261209.1">
 <style>
   :root { --bg: #0b1424; --pane: #111f35; --pane2: #172a46; --line: #24395a; --txt: #e8eef6; --mut: #8ea3bd; --acc: #2FB6E0; }
   * { box-sizing: border-box; }
@@ -81,10 +81,10 @@
       <div class="row" style="margin-top:10px"><label>Look</label><div class="seg" data-k="frame"><button data-v="cams">Between cams</button><button data-v="col">Column (All-JM)</button></div></div>
       <div class="row"><label>Back</label><div class="seg" data-k="bg"><button data-v="paper">Backdrop</button><button data-v="clear">Clear</button></div></div>
     </div>
-    <div class="box"><h3>Mode</h3><div class="seg" data-k="mode"><button data-v="player">Players</button><button data-v="team">Teams</button><button data-v="league">League</button><button data-v="pool">Draft pool</button></div></div>
+    <div class="box"><h3>Mode</h3><div class="seg" data-k="mode"><button data-v="player">Players</button><button data-v="team">Teams</button><button data-v="league">League</button><button data-v="capt">Captains</button><button data-v="pool">Draft pool</button></div></div>
     <div class="box" id="scopeBox"><h3>Scope <span class="r hint" id="scopeHint"></span></h3>
-      <div class="row"><label>Event</label><div class="seg" data-k="scope"><button data-v="cl">Captains' League</button><button data-v="wc">Warehouse Cup</button><button data-v="ot">Other</button><button data-v="all">All</button></div></div>
-      <div class="row"><label>Sport</label><div class="seg" data-k="sport"><button data-v="">All</button><button data-v="blitz">Blitzball</button><button data-v="floor">Floorball</button><button data-v="wall">Wallball</button></div></div>
+      <div class="row"><label>Event</label><div class="seg" data-k="scope"><button data-v="cl">Captains League</button><button data-v="wc">Franchise</button><button data-v="all" title="Captains League + Franchise together">Combined</button><button data-v="ot">Other</button></div></div>
+      <div class="row"><label>Sport</label><div class="seg" data-k="sport"><button data-v="">All sports</button><button data-v="blitz">Blitzball</button><button data-v="bip">Ball In Play</button><button data-v="golf">Golfball</button><button data-v="slap">Slapball</button><button data-v="floor">Floorball</button><button data-v="wall">Wallball</button><button data-v="curl">Curling</button></div></div>
       <div class="row"><label>Season</label><select id="season"></select></div>
     </div>
     <div class="box"><h3>Graphics <span class="r hint">tick boxes to auto-cycle</span></h3><div class="views" id="views"></div>
@@ -104,8 +104,8 @@
         <div class="seg" data-k="tkKind"><button data-v="players">Everyone</button><button data-v="leaders">Leaders</button><button data-v="results">Results</button><button data-v="standings">Standings</button><button data-v="mix">All of it</button></div></div>
       <div class="row"><label>Speed</label><input type="range" id="tkSpeed" min="40" max="260" value="110"><span class="hint" id="tkSpeedV"></span></div>
       <div class="row"><label>Scope</label><div class="seg" data-k="tkFollow"><button data-v="1">Same as graphic</button><button data-v="0">Its own</button></div></div>
-      <div class="row" id="tkOwn"><select id="tkScope"><option value="cl">Captains' League</option><option value="wc">Warehouse Cup</option><option value="ot">Other</option><option value="all">All events</option></select>
-        <select id="tkSport"><option value="">All sports</option><option value="blitz">Blitzball</option><option value="floor">Floorball</option><option value="wall">Wallball</option></select><select id="tkSeason"></select></div>
+      <div class="row" id="tkOwn"><select id="tkScope"><option value="cl">Captains League</option><option value="wc">Franchise</option><option value="all">Combined</option><option value="ot">Other</option></select>
+        <select id="tkSport"><option value="">All sports</option><option value="blitz">Blitzball</option><option value="bip">Ball In Play</option><option value="golf">Golfball</option><option value="slap">Slapball</option><option value="floor">Floorball</option><option value="wall">Wallball</option></select><select id="tkSeason"></select></div>
     </div>
   </div>
   <div class="col">
@@ -118,7 +118,7 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="wh.js?v=20261208.3"></script>
+<script src="wh.js?v=20261209.1"></script>
 <script>
 'use strict';
 (async () => {
@@ -188,8 +188,8 @@
     else if (k === 'tkKind') S.ticker.kind = v;
     else if (k === 'tkFollow') S.ticker.follow = v === '1';
     else if (k === 'mode') { S.mode = v; S.view = WH.VIEWS[v][0].key; if (S.cycle.what === 'views') S.cycle.on = false; }
-    else if (k === 'scope') { S.scope = v; if (S.season && !WH.inScope(WH.DB.S[S.season], v)) S.season = ''; }
-    else if (k === 'sport') { S.sport = v; if (S.season && v && WH.DB.S[S.season]?.sp !== v) S.season = ''; }
+    else if (k === 'scope') { S.scope = v; if (S.season && (WH.clNum(S) ? !['cl', 'all'].includes(v) : !WH.inScope(WH.DB.S[S.season], v))) S.season = ''; }
+    else if (k === 'sport') { S.sport = v; if (S.season && v && WH.DB.S[S.season] && WH.DB.S[S.season].sp !== v) S.season = ''; }
     else S[k] = v;
     refresh();
   }
@@ -197,7 +197,11 @@
 
   function buildSeasons() {
     const sel = $('#season'), list = WH.seasonsIn(S.scope, S.sport || null);
-    sel.innerHTML = `<option value="">All seasons (career)</option>` + list.map(s => `<option value="${s.id}">${WH.esc(s.full || s.short)}${s.final ? '' : ' · live'}</option>`).join('');
+    // a whole Captains League season = every sport that season (the player card turns into the season view)
+    const whole = ['cl', 'all'].includes(S.scope) || S.mode === 'capt' ? `<optgroup label="Whole Captains League season">${WH.clNums().map(n => `<option value="cl:${n}">${WH.esc(WH.clTitle(n))} · every sport</option>`).join('')}</optgroup>` : '';
+    sel.innerHTML = S.mode === 'capt' ? `<option value="">Latest season</option>${whole}`
+      : `<option value="">All seasons (career)</option>${whole}<optgroup label="One event">` + list.map(s => `<option value="${s.id}">${WH.esc(s.full || s.short)}${s.final ? '' : ' · live'}</option>`).join('') + '</optgroup>';
+    if (S.mode === 'capt' && S.season && !WH.clNum(S)) S.season = '';
     sel.value = S.season || '';
     const tk = $('#tkSeason'), tl = WH.seasonsIn(S.ticker.scope || 'cl', S.ticker.sport || null);
     tk.innerHTML = `<option value="">All seasons</option>` + tl.map(s => `<option value="${s.id}">${WH.esc(s.full || s.short)}</option>`).join('');
@@ -257,6 +261,14 @@
       $('#list').innerHTML = listIds.map(t => { const r = WH.teamRecord(t, E); return `<div class="it${S.t === t ? ' a' : ''}${S.compare && S.t2 === t ? ' b' : ''}" data-id="${t}">${WH.logoHTML(t, 'lg')}<span><b>${WH.esc(WH.T(t).n)}</b><i>${r.w}-${r.l} · ${r.titles.length} titles · ${r.n} events</i></span><button class="bb">B</button>${S.t === t ? '<span class="tag">A</span>' : S.compare && S.t2 === t ? '<span class="tag">B</span>' : ''}</div>`; }).join('');
       return;
     }
+    if (S.mode === 'capt') {
+      $('#pickH').firstChild.textContent = 'Captains ';
+      pf.classList.add('hide');
+      const L = WH.capList().filter(x => !q || x.C.n.toLowerCase().includes(q) || x.C.say.toLowerCase().includes(q));
+      listIds = L.map(x => x.C.key);
+      $('#list').innerHTML = L.map(x => { const k = x.C.key; return `<div class="it${S.cap === k ? ' a' : ''}${S.compare && S.cap2 === k ? ' b' : ''}" data-id="${WH.esc(k)}"><img src="${WH.esc(WH.face(x.C.p || ''))}" alt=""><span><b>${WH.esc(x.C.say)}</b><i>S${x.seasons.join(', ')} · ${x.titles.length} titles · ${x.W}-${x.L}</i></span><button class="bb">B</button>${S.cap === k ? '<span class="tag">A</span>' : S.compare && S.cap2 === k ? '<span class="tag">B</span>' : ''}</div>`; }).join('');
+      return;
+    }
     if (S.mode === 'pool') {
       $('#pickH').firstChild.textContent = 'Pool players ';
       pf.classList.add('hide');
@@ -283,15 +295,17 @@
   $('#list').onclick = e => {
     const it = e.target.closest('.it'); if (!it) return;
     const id = it.dataset.id, isB = !!e.target.closest('.bb');
-    const [a, b] = S.mode === 'pool' ? ['pp', 'pp2'] : S.mode === 'player' ? ['p', 'p2'] : ['t', 't2'];
+    const [a, b] = keysFor();
     if (isB) { S[b] = id; S.compare = true; $('#cmp').checked = true; }
     else S[a] = id;
     if (S.mode === 'league' && !isB) { S.mode = 'team'; S.view = 'tcard'; }
+    if (S.mode === 'capt' && !isB && S.view === 'cboard') S.view = 'ccard';
     if (S.cycle.on && (S.cycle.what === 'players' || S.cycle.what === 'teams')) { const i = S.cycle.list.indexOf(id); if (i >= 0) S.cycle.t0 = Date.now() - i * S.cycle.secs * 1000; }
     refresh();
   };
   $('#cmp').onchange = e => { S.compare = e.target.checked; refresh(); };
-  $('#swap').onclick = () => { const [a, b] = S.mode === 'pool' ? ['pp', 'pp2'] : S.mode === 'player' ? ['p', 'p2'] : ['t', 't2']; [S[a], S[b]] = [S[b], S[a]]; refresh(); };
+  function keysFor() { return S.mode === 'pool' ? ['pp', 'pp2'] : S.mode === 'player' ? ['p', 'p2'] : S.mode === 'capt' ? ['cap', 'cap2'] : ['t', 't2']; }
+  $('#swap').onclick = () => { const [a, b] = keysFor(); [S[a], S[b]] = [S[b], S[a]]; refresh(); };
 
   // ── cycle list follows what's on the page ──
   function buildCycle() {
@@ -299,12 +313,12 @@
     if (C.what === 'views') C.list = (S.ticked[S.mode] || []).filter(k => WH.VIEWS[S.mode].some(v => v.key === k));
     else if (C.what === 'players') C.list = S.mode === 'pool' ? WH.poolRows().filter(r => S.pq === 'all' || r.q).map(r => r.n) : listIds.slice(0, 60);
     else if (C.what === 'teams') { const ids = new Set(); WH.scopeSeasons(E).forEach(s => s.stand.forEach(x => ids.add(x.t))); C.list = [...ids]; }
-    else if (C.what === 'seasons') C.list = WH.seasonsIn(S.scope, S.sport || null).map(s => s.id);
+    else if (C.what === 'seasons') C.list = S.mode === 'capt' ? WH.clNums().map(n => 'cl:' + n) : WH.seasonsIn(S.scope, S.sport || null).map(s => s.id);
     else if (C.what === 'stats') C.list = [...$('#stat').options].map(o => o.value);
     const n = C.list.length;
     $('#cycHint').textContent = C.on ? (n > 1 ? `Cycling ${n} ${C.what === 'views' ? 'graphics' : C.what} every ${C.secs}s — keeps running if this page closes.` : 'Need at least two to cycle.') : `Would cycle ${n} ${C.what === 'views' ? 'graphics' : C.what}.`;
     if (C.what === 'players' && S.mode === 'pool') { if (!['pcard'].includes(S.view)) S.view = 'pcard'; }
-    else if (C.what === 'players' && S.mode !== 'player') { S.mode = 'player'; }
+    else if (C.what === 'players' && S.mode !== 'player' && S.mode !== 'capt') { S.mode = 'player'; }
     if (C.what === 'teams' && S.mode !== 'team') { S.mode = 'team'; S.view = 'tcard'; }
   }
 
@@ -324,6 +338,7 @@
   }
   // first visit: open on the most recent Captains' League event and a player who played in it
   if (!S.p) { const s = WH.seasonsIn('cl').slice(-1)[0]; const l = s && WH.DB.d.lines.find(x => x.s === s.id); if (l) S.p = l.p; }
+  if (!S.cap) S.cap = WH.capList()[0]?.C.key || '';
   refresh();
 })();
 </script>

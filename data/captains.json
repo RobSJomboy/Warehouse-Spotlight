@@ -1,10 +1,16 @@
 {
-  "_note": "Captains' League team captains, by team name exactly as Warehouse Reference spells it. Value = player name as on the site. Edit by hand.",
-  "The Rippers": "Jack Doyle",
-  "The Goodfellas": "Jolly Olive",
-  "The Story": "Jake Storiale",
-  "The Breakdowns": "Jimmy O'Brien",
-  "The Freezers": "Shelfy",
-  "The Platoon": "Justin Penik",
-  "The Knasty": "Jimmy Knorp"
+  "_note": "Captains' League captains by season, then team name exactly as Warehouse Reference / the sheet spell it. Value = player name as on the site. 'nick' is how the show says a captain's name. 'sports' is each season's events in show order. Edit by hand.",
+  "seasons": {
+    "1": { "The Breakdowns": "Jimmy O'Brien", "The Rippers": "Jack Doyle", "The Story": "Jake Storiale", "The Goodfellas": "Jolly Olive" },
+    "2": { "The Breakdowns": "Jimmy O'Brien", "The Freezers": "Shelfy", "The Rippers": "Jack Doyle", "The Story": "Jake Storiale" },
+    "3": { "The Breakdowns": "Jimmy O'Brien", "The Freezers": "Shelfy", "The Knasty": "Jimmy Knorp", "The Rippers": "Jack Doyle" },
+    "4": { "The Freezers": "Shelfy", "The Knasty": "Jimmy Knorp", "The Platoon": "Justin Penik", "The Rippers": "Jack Doyle" }
+  },
+  "nick": { "Jimmy O'Brien": "Jomboy", "Jake Storiale": "Talkin' Jake" },
+  "sports": {
+    "1": ["blitz", "bip", "floor", "slap"],
+    "2": ["blitz", "bip", "golf", "slap"],
+    "3": ["blitz", "bip", "golf", "slap"],
+    "4": ["wall", "blitz", "bip", "curl", "golf"]
+  }
 }

@@ -334,3 +334,90 @@ html.no-anim .hd.in, html.no-anim .vw.in, html.no-anim .ticker.on { animation: n
 /* column look: named seasons ("The Deuce 2") wrap small so the champion keeps the room */
 .stage.slim .ch { grid-template-columns: 74px minmax(0, .8fr) auto minmax(0, 1.8fr) auto; }
 .stage.slim .ch .sn { white-space: normal; font-size: calc(var(--fs) * .72); line-height: 1.05; }
+
+/* ── Captains League build (20261209) ── */
+.tsum div.gold { border-bottom-color: var(--gold); } .tsum div.gold b { color: var(--gold); }
+.fin { display: inline-block; min-width: 76px; text-align: center; font: 700 16px/1 var(--cond); letter-spacing: .1em; padding: 5px 7px 4px; background: var(--navy3); color: var(--mute); }
+.fin.f1 { background: var(--gold); color: var(--navy); } .fin.f2 { background: #c9d3de; color: var(--navy); } .fin.f3 { background: #b07a4a; color: #fff; } .fin.f4 { background: var(--navy3); color: var(--white); }
+.bs { display: inline-flex; flex-direction: column; align-items: center; min-width: 74px; }
+.bs b { font: 700 34px/1 var(--head); } .bs i { font: 700 13px/1.2 var(--cond); font-style: normal; letter-spacing: .12em; color: var(--mute); }
+.bs.none { font: 600 16px/1 var(--cond); color: var(--mute); letter-spacing: .06em; }
+.bss { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: nowrap; }
+/* career, every sport: one row a sport */
+.card.basics .bsl { flex: 1; display: grid; grid-template-rows: repeat(var(--n), 1fr); gap: 8px; min-height: 0; }
+.bsr { display: grid; grid-template-columns: 150px 82px 54px 1fr; align-items: center; gap: 12px; background: var(--navy2); border-left: 8px solid var(--sc); padding: 0 16px; min-height: 0; }
+.bsr .sp { font-size: 16px; justify-self: start; }
+.ev2 { display: flex; flex-direction: column; align-items: center; } .ev2 b { font: 700 30px/1 var(--head); } .ev2 i { font: 700 12px/1 var(--cond); font-style: normal; letter-spacing: .12em; color: var(--mute); }
+.bsr .ti { font: 700 22px/1 var(--head); color: var(--gold); }
+.card.basics.slim .bsr { grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 4px 8px; padding: 6px 10px; }
+.card.basics.slim .bsr .ev2, .card.basics.slim .bsr .ti { display: none; }
+.card.basics.slim .bss { grid-column: 1 / -1; justify-content: space-around; gap: 6px; }
+.card.slim .bs b, .halves .bs b { font-size: 26px; } .card.slim .bs, .halves .bs { min-width: 56px; }
+/* one Captains League season, every sport */
+.card.season .ssl { flex: 1; display: grid; grid-template-rows: repeat(var(--n), 1fr); gap: 8px; min-height: 0; }
+.ssr { display: grid; grid-template-columns: 150px minmax(0, 1.2fr) 150px minmax(0, 1.4fr); align-items: center; gap: 12px; background: var(--navy2); border-left: 8px solid var(--tc, var(--navy3)); padding: 0 14px; min-height: 0; }
+.ssr.champ { box-shadow: 0 0 0 2px var(--gold) inset; }
+.ssr.dim { opacity: .55; grid-template-columns: 150px 1fr; }
+.ssr .sp { justify-self: start; font-size: 16px; }
+.tmn { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tmn > span { display: flex; flex-direction: column; min-width: 0; }
+.tmn b { font: 700 24px/1.05 var(--head); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tmn i { font: 700 14px/1.2 var(--cond); font-style: normal; letter-spacing: .1em; color: var(--mute); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ssr .rec { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ssr .rec b { font: 700 22px/1 var(--head); } .ssr .rec i { font: 600 13px/1.1 var(--cond); font-style: normal; color: var(--mute); text-align: center; }
+.card.season.slim .ssr, .halves .ssr { grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; gap: 4px 8px; padding: 6px 10px; }
+.card.season.slim .ssr .tmn, .halves .ssr .tmn { grid-column: 1 / -1; grid-row: 2; }
+.card.season.slim .ssr .rec, .halves .ssr .rec { grid-column: 2; grid-row: 1; flex-direction: row; }
+.card.season.slim .ssr .bss, .halves .ssr .bss { grid-column: 1 / -1; justify-content: space-around; }
+.card.season.slim .tmn b, .halves .tmn b { font-size: 19px; }
+.card.season.slim .tsum b, .halves .tsum b, .draft.slim .tsum b { font-size: 30px; }
+/* draft tab + captain profile */
+.draft { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 14px 16px; gap: 12px; }
+.dcols { flex: 1; display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; min-height: 0; }
+.draft.capc .dcols { grid-template-columns: 1.35fr 1fr; }
+.dcols h4 { margin: 0 0 6px; font: 700 15px/1 var(--cond); letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+.dcols h4 + * { margin-top: 0; } .dl h4:not(:first-child) { margin-top: 12px; }
+.dl, .dr { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.dcap { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--rule); }
+.dcap .fcs { width: 44px; height: 44px; }
+.dcap b { display: block; font: 700 21px/1.05 var(--head); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcap .bar { display: block; height: 7px; background: var(--navy3); margin-top: 5px; } .dcap .bar u { display: block; height: 100%; background: var(--cyan); }
+.dcap em { font: 700 26px/1 var(--head); font-style: normal; } .dcap em small { font-size: 16px; color: var(--gold); }
+.facts { margin: 0; padding: 0; list-style: none; }
+.facts li { font: 600 19px/1.25 var(--cond); letter-spacing: .02em; padding: 5px 0 5px 16px; border-top: 1px solid var(--rule); position: relative; }
+.facts li::before { content: ''; position: absolute; left: 0; top: 13px; width: 7px; height: 7px; background: var(--cyan); }
+.facts b { color: var(--white); font-weight: 700; } .foot { color: var(--mute); font: 600 16px/1.2 var(--cond); margin: 4px 0; }
+.dev { display: grid; grid-template-columns: 108px 112px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--rule); }
+.dev .sn { font: 700 17px/1.05 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+.dev .sp { justify-self: start; } .dev .tmn b { font-size: 20px; } .dev.champ .tmn b { color: var(--gold); }
+.csr { display: grid; grid-template-columns: 44px 150px 1fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--rule); }
+.csr .sn { display: flex; flex-direction: column; } .csr .sn b { font: 700 22px/1.05 var(--head); text-transform: uppercase; } .csr .sn i { font: 700 13px/1.2 var(--cond); font-style: normal; color: var(--mute); letter-spacing: .1em; text-transform: uppercase; }
+.ccs { display: flex; flex-wrap: wrap; gap: 6px; } .cc { display: inline-flex; flex-direction: column; gap: 3px; } .cc .sp { font-size: 11px; } .cc .fin { min-width: 70px; font-size: 14px; }
+.draft.slim .dcols, .halves .dcols { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 8px; }
+.draft.slim .dev, .halves .dev { grid-template-columns: 74px 90px minmax(0, 1fr) auto; } .draft.slim .dev .sn { font-size: 14px; }
+.draft.slim .facts li, .halves .facts li { font-size: 16px; }
+.draft.slim .csr { grid-template-columns: 36px 1fr; } .draft.slim .csr .ccs { grid-column: 1 / -1; }
+/* captains board */
+.capb { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.cbr { height: var(--rh); display: grid; grid-template-columns: calc(var(--rh) * .78) minmax(0, 1fr) 90px 90px 110px 100px minmax(0, 1.1fr); gap: 12px; align-items: center; padding: 0 18px; border-bottom: 1px solid var(--rule); }
+.cbr > .fcs { width: calc(var(--rh) * .78); height: calc(var(--rh) * .78); }
+.cbr .pn b { display: block; font: 700 28px/1.05 var(--head); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cbr .pn i { display: flex; align-items: center; gap: 4px; font: 700 14px/1 var(--cond); font-style: normal; color: var(--mute); letter-spacing: .1em; margin-top: 4px; }
+.lgx { width: 26px; height: 26px; object-fit: contain; } .lgx.mono { font-size: 9px; }
+.cv { display: flex; flex-direction: column; align-items: center; } .cv b { font: 700 32px/1 var(--head); } .cv i { font: 700 12px/1 var(--cond); font-style: normal; letter-spacing: .12em; color: var(--mute); }
+.cv.gold b { color: var(--gold); }
+.pk { display: flex; align-items: center; gap: 8px; min-width: 0; } .pk b { font: 700 19px/1 var(--head); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pk i { font: 700 18px/1 var(--head); font-style: normal; color: var(--cyan); }
+.capb.slim .cbr { grid-template-columns: calc(var(--rh) * .7) minmax(0, 1fr) 64px 72px; gap: 8px; padding: 0 10px; }
+.capb.slim .cbr .pn b { font-size: 21px; } .capb.slim .cv b { font-size: 24px; }
+/* season breakdown: captains × sports */
+.cseas { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.cseas table { flex: 1; width: 100%; border-collapse: collapse; }
+.cseas td { text-align: center; padding: 4px 8px; border-bottom: 1px solid var(--rule); font: 700 var(--fs)/1 var(--head); }
+.cseas td.l { text-align: left; } .cseas td.win { color: var(--gold); }
+.cseas tr.cath td { font-size: 14px; padding: 8px; }
+.cseas td small { display: block; margin-top: 4px; font: 700 14px/1 var(--cond); color: var(--mute); letter-spacing: .08em; }
+.cseas .tmn .fcs { width: 48px; height: 48px; }
+.cseas.slim .fin { min-width: 0; font-size: 12px; padding: 4px 4px 3px; } .cseas.slim .tmn .lgs, .cseas.slim .tmn i { display: none; } .cseas.slim .tmn b { font-size: 17px; } .cseas.slim .tmn .fcs { width: 34px; height: 34px; }
+.cseas.slim tr.cath .sp { font-size: 10px; letter-spacing: .04em; padding: 3px 3px 2px; }
+.tmn .lgs, .csr .lgs, .dev .lgs { width: 40px; height: 40px; flex: none; } .tmn .lgs.mono, .csr .lgs.mono { font-size: 13px; }
+.pk .fcx { width: 38px; height: 38px; }
