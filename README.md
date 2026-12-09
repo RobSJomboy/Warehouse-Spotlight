@@ -77,6 +77,6 @@ The GitHub Action couldn't be added: the saved GitHub login can't push workflow 
 
 - `data/captains.json`: captains by season (team name → player), show nicknames (Jomboy, Talkin' Jake) and each season's sports in show order. Edit by hand for a new season.
 - `data/hide.json`: game ids to drop (the Wallball test games).
-- Placings: the last game of a finished event is the final. Seasons 1–2 also had a 3rd-place game (10 games); Season 3 ran a semifinal (8 games), so its loser is 3rd and the other team is 4th. `GAMES_IN_EVENT` in `tools/sheet.py` says how many games make an event finished; set Season 4 there once the format is known.
+- Placings: the last game of a finished event is the final. Seasons 1–2 also had a 3rd-place game (10 games); Season 3 ran a semifinal (8 games), so its loser is 3rd and the other team is 4th. `GAMES_IN_EVENT` in `tools/sheet.py` says how many games make an event finished; Season 4 runs 7 full games plus 1 half game for seeding in each sport, then the last game is the final with no semifinal or 3rd-place game, so 3rd and 4th go by record (`NO_BRONZE`).
 - Sheet tournaments named "Captain's League 2024/2025/2026" are Seasons 1/2/3 (`CL_OF_YEAR`); log Season 4 as "Captain's League 2027".
 

@@ -160,7 +160,10 @@ class Builder:
 
 # games in a finished Captains' League event: Seasons 1-2 ran 8 round-robin games + 3rd-place game + final,
 # Season 3 ran 6 + semifinal + final. Season 4 is assumed to follow Season 3 until it says otherwise.
+# Season 4: 7 full games + 1 half game for seeding in each sport, then the final is the last game; no semifinal or
+# 3rd-place game, so 3rd and 4th go by record.
 GAMES_IN_EVENT = {1: 10, 2: 10, 3: 8, 4: 8}
+NO_BRONZE = {4}
 FIN_ORDER = {'Champion': 0, 'Runner-Up': 1, '3rd': 2, '4th': 3, 'Participant': 4, None: 5}
 
 
@@ -181,6 +184,14 @@ def place(s):
     if given and given != fin['w']:
         return  # the last game isn't the final: leave the site's placings alone
     out = {fin['w']: ('Champion', 'Won the final'), lose(fin): ('Runner-Up', 'Lost the final')}
+    if s.get('cl') in NO_BRONZE:
+        rest = sorted((r for r in s['stand'] if r['t'] not in out), key=lambda r: (-r['w'], r['l']))
+        for i, r in enumerate(rest):
+            out[r['t']] = ('3rd' if i == 0 else '4th', 'Missed the final')
+        for r in s['stand']:
+            r['fin'], r['el'] = out[r['t']]
+        tidy(s)
+        return
     prev = gs[-2] if len(gs) > 1 else None
     rest = [r['t'] for r in s['stand'] if r['t'] not in out]
     if prev and {prev['a'], prev['h']}.isdisjoint(out):
