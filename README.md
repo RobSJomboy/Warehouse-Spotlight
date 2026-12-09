@@ -60,3 +60,12 @@ python3 -m http.server 8141    # then open http://localhost:8141/control.html
 ```
 
 Bump `BUILD` in `wh.js` and the `?v=` in `control.html` and `display.html` on every deploy. An OBS display with an older build reloads itself.
+
+## Stats refresh (runs on Rob's Mac)
+
+The GitHub Action couldn't be added: the saved GitHub login can't push workflow files. A launchd agent on the Mac does the same job instead:
+
+- `~/Library/LaunchAgents/com.jomboy.warehouse-stats.plist` runs `~/.warehouse-stats/refresh.sh` every 10 minutes.
+- The script uses its own clone, `~/.warehouse-stats/repo`, because macOS blocks background jobs from reading Downloads. It scrapes and pushes `data/wh.json` only when a stat changed. From 3:00 to 3:09 AM it does a FULL run.
+- Log: `~/Library/Logs/warehouse-stats.log`. Stop it with `launchctl bootout gui/$(id -u)/com.jomboy.warehouse-stats`.
+- It only runs while the Mac is awake and online. **Pull before editing here**, because the Mac pushes stats commits.
