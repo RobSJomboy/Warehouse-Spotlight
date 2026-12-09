@@ -421,3 +421,54 @@ html.no-anim .hd.in, html.no-anim .vw.in, html.no-anim .ticker.on { animation: n
 .cseas.slim tr.cath .sp { font-size: 10px; letter-spacing: .04em; padding: 3px 3px 2px; }
 .tmn .lgs, .csr .lgs, .dev .lgs { width: 40px; height: 40px; flex: none; } .tmn .lgs.mono, .csr .lgs.mono { font-size: 13px; }
 .pk .fcx { width: 38px; height: 38px; }
+/* season logos in the header + captain profile */
+.hd .shot.clg { flex-basis: 300px; background: var(--navy); display: flex; align-items: center; justify-content: center; padding: 8px 10px; }
+.hd .shot.clg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.stage.slim .hd .shot.clg { flex-basis: 190px; padding: 6px; }
+.csr .cll { width: 44px; height: 30px; object-fit: contain; }
+/* player card, one sport over a career: stat blocks + season by season */
+.card.depth .blocks { flex: 1.15; }
+.slist { flex: 1; display: grid; grid-template-rows: auto repeat(var(--n), 1fr); gap: 5px; min-height: 0; }
+.slist h4 { margin: 0; font: 700 14px/1 var(--cond); letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+.slist h4 i { font-style: normal; margin-left: 8px; letter-spacing: .08em; }
+.dsr { display: grid; grid-template-columns: 130px minmax(0, 1fr) 160px minmax(0, 1.1fr); gap: 10px; align-items: center; background: var(--navy2); border-left: 6px solid var(--tc, var(--navy3)); padding: 0 12px; min-height: 0; overflow: hidden; }
+.dsr.champ { box-shadow: 0 0 0 2px var(--gold) inset; }
+.dsr .sn { font: 700 18px/1.05 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+.dsr .rec { display: flex; align-items: center; gap: 8px; } .dsr .rec b { font: 700 20px/1 var(--head); }
+.dsr .tmn b { font-size: 20px; } .dsr .tmn .lgs { width: 32px; height: 32px; }
+.dsr .bs b { font-size: 24px; } .dsr .bs { min-width: 58px; }
+.card.depth .cblk .tile .v { font-size: 34px; }
+.card.depth.slim .dsr, .halves .card.depth .dsr { grid-template-columns: 74px minmax(0, 1fr) auto; padding: 0 8px; gap: 6px; }
+.card.depth.slim .dsr .bss, .halves .card.depth .dsr .bss { display: none; }
+.card.depth.slim .dsr .sn { font-size: 13px; } .card.depth.slim .dsr .tmn b { font-size: 16px; } .card.depth.slim .dsr .tmn i { font-size: 11px; }
+.card.depth.slim .dsr .fin { min-width: 0; font-size: 12px; padding: 4px 5px 3px; } .card.depth.slim .dsr .rec b { font-size: 16px; }
+/* fitting the All-JM column (20261209.2) */
+.tbl .evl { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.stage.slim .tbl .evl, .halves .tbl .evl { max-width: 120px; }
+.tbl td.l small { font-size: .7em; color: var(--mute); }
+.stage.slim .tbl .l { padding-left: 10px; } .stage.slim .tbl td:last-child, .stage.slim .tbl th:last-child { padding-right: 10px; }
+.stage.slim .tbl td, .stage.slim .tbl th { padding-left: 4px; padding-right: 4px; }
+.stage.slim .sr .tn { line-height: 1.05; }
+.stage.slim .br .lgs { display: none; }
+.stage.slim .br, .halves .br { grid-template-columns: 26px calc(var(--rh) * .74) minmax(0, 1fr) 70px; }
+.stage.slim .ch b { font-size: calc(var(--fs) * .8); }
+.stage.slim .lb span, .halves .lb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* split views stacked in the column: the short version */
+.card.mini .bss { display: none; } .card.mini .ssr .rec i, .card.mini .ssr .tmn i { display: none; }
+.card.season.mini .ssr { grid-template-columns: 110px minmax(0, 1fr) auto; grid-template-rows: auto; padding: 0 8px; }
+.card.season.mini .ssr .tmn, .card.season.mini .ssr .rec { grid-row: 1; grid-column: auto; }
+.card.season.mini .ssr .rec { flex-direction: row; }
+.card.basics.mini .bsr .bss { display: flex; } .card.basics.mini .bsr .bs:nth-child(n+3) { display: none; }
+.card.mini .tsum div { padding: 6px 0 5px; } .card.mini .tsum b { font-size: 24px; }
+.draft.slim .tsum div { padding: 8px 0 6px; } .draft.slim .tsum i { font-size: 11px; letter-spacing: .08em; }
+.fit { overflow: hidden; }
+.stage.slim .vt span { white-space: normal; font-size: 11px; line-height: 1.15; max-height: 26px; }
+.tbl .evl { max-width: 340px; } .stage.slim .tbl .evl, .halves .tbl .evl { max-width: 150px; }
+.stage.slim .ch b { font-size: calc(var(--fs) * .7); }
+.card.basics.mini .bsr { grid-template-columns: 110px 1fr; grid-template-rows: auto; padding: 0 8px; }
+.card.basics.mini .bsr .bss { grid-column: 2; justify-content: flex-end; }
+.slist { grid-template-rows: auto repeat(var(--n), minmax(50px, 1fr)); } .stage.slim .slist { grid-template-rows: auto repeat(var(--n), minmax(44px, 1fr)); }
+.draft.slim .dcols, .halves .dcols { display: flex; flex-direction: column; gap: 8px; }
+.draft.slim .dcols .dl, .halves .dcols .dl { flex: none; } .draft.slim .dcols .dr, .halves .dcols .dr { flex: 1; min-height: 0; }
+.card.season.mini .ssr { grid-template-columns: 96px minmax(0, 1fr) auto; } .card.season.mini .tmn .lgs { display: none; }
+.halves .hf > * { min-height: 0; }

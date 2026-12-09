@@ -9,7 +9,7 @@
 // ════════════════════════════════════════════════════════════════════════
 const WH = (() => {
   // bump on every deploy, together with the ?v= on wh.js / wh.css in control.html and display.html
-  const BUILD = 20261209.1;
+  const BUILD = 20261209.2;
   const HUB_DEFAULT = 'https://jomboy-relay.jomboymedia.workers.dev';
   const DATA_URL = 'data/wh.json', POOL_URL = 'data/pool.json', CAPT_URL = 'data/captains.json';
   const POLL_MS = 90 * 1000;
@@ -207,6 +207,9 @@ const WH = (() => {
   }
   // Captains' League season names, the way the show says them. A season past the list falls back to "Season N".
   const CL_NICK = { 1: '', 2: 'The Deuce', 3: 'The Deuce 2', 4: 'The Quartet' };
+  // season logos (img/); a season with no logo yet shows the WG tile
+  const CL_LOGO = { 1: 'img/cl1.png', 2: 'img/cl2.png', 3: 'img/cl3.png' };
+  const logoOf = s => (s && s.g === 'CL' && CL_LOGO[s.cl]) || null;
   function clName(s) {
     if (s.g !== 'CL' || !s.cl || s.test) return;
     const sp = SPORTS[s.sp]?.lab || '';
@@ -285,7 +288,7 @@ const WH = (() => {
 
   // scope: 'cl' | 'wc' | 'ot' | 'all' · season: one id, or null for every season in the scope
   const SCOPES = { cl: 'Captains League', wc: 'Franchise', ot: 'Other events', all: 'Combined' };
-  const SCOPE_SHORT = { cl: 'CAPTAINS LEAGUE', wc: 'FRANCHISE', ot: 'OTHER EVENTS', all: 'CAPTAINS LEAGUE + FRANCHISE' };
+  const SCOPE_SHORT = { cl: 'CAPTAINS LEAGUE', wc: 'FRANCHISE', ot: 'OTHER EVENTS', all: 'CL + FRANCHISE' };
   // a whole Captains League season (every sport) is picked as season "cl:3"
   const clNum = S => { const m = /^cl:(\d+)$/.exec(S?.season || ''); return m ? +m[1] : null; };
   const clSeasons = (n, sport) => DB.d.seasons.filter(s => s.g === 'CL' && !s.test && s.cl === n && (!sport || s.sp === sport))
@@ -478,9 +481,13 @@ const WH = (() => {
   function vDepth(c, pid) {
     const S = c.S, A = playerAgg(pid, S), H = honors(pid, S), cats = catsFor(A, S).filter(x => !thin(x, A[x]));
     if (!cats.length) return empty('No stats in this scope', 'Try another season, or All events.');
-    const maxCats = c.slim ? 4 : c.H > 560 ? 4 : 3;
+    // a career in one sport also lists every season of it with the finish, so the stat blocks give up some room
+    const sp = S.sport || DB.S[S.season]?.sp;
+    const evs = sp && !(S.season && DB.S[S.season]) ? sportEvents(pid, S, sp) : [];
+    const list = evs.length > 1 && !c.mini;
+    const maxCats = list || c.mini ? 2 : c.slim ? 4 : c.H > 560 ? 4 : 3;
     const use = cats.slice(0, maxCats);
-    const tiles = c.slim ? 4 : 6;
+    const tiles = c.slim ? (list ? 3 : 4) : list ? 5 : 6;
     const blocks = use.map(cat => {
       const a = A[cat], keys = CAT[cat].key.filter(k => a[k] != null).slice(0, tiles);
       return `<div class="cblk" style="--sc:${SPORTS[CAT[cat].sp].color}"><div class="cbh">${sportTag(CAT[cat].sp)}<b>${esc(CAT[cat].lab)}</b><i>${a.GP || a.n} GP${cat === 'bat' ? ` · ${a.PA} PA` : cat === 'pit' ? ` · ${fmt('IP', a.IP)} IP` : ''}</i></div>` +
@@ -490,7 +497,29 @@ const WH = (() => {
             (r ? `<span class="rk" style="--pc:${pctCol(r.pct)}">${r.rank === 1 ? 'LEADS' : ord(r.rank)}${r.rank === 1 && r.tied ? ' (T)' : ''} <em>of ${r.n}</em></span>` : '<span class="rk none">&nbsp;</span>') + '</div>';
         }).join('')}</div></div>`;
     }).join('');
-    return `<div class="card${c.slim ? ' slim' : ''}"><div class="blocks n${use.length}">${blocks}</div><div class="hons">${honHTML(H, c.slim)}</div></div>`;
+    let sl = '';
+    if (list) {
+      const n = c.slim ? 4 : c.H > 600 ? 5 : 4, show = evs.slice(-n).reverse();
+      sl = `<div class="slist fit" style="--n:${show.length}"><h4>Season by season${evs.length > n ? ` <i>latest ${n} of ${evs.length}</i>` : ''}</h4>` + show.map(e => {
+        const cap = e.s.g === 'CL' ? captainOf(e.t, e.s) : null;
+ return `<div class="dsr fr${e.st?.fin === 'Champion' ? ' champ' : ''}" style="--tc:${tColor(e.t)}"><span class="sn">${esc(e.s.g === 'CL' && e.s.cl ? clBig(e.s.cl) : (e.s.n || e.s.short).replace(/\s*\(\d{4}\)$/, ''))}</span>` +
+          `<span class="tmn">${logoHTML(e.t, 'lgs')}<span><b>${esc(T(e.t).n)}</b><i>${cap ? (cap.p === pid ? 'CAPTAIN' : 'C · ' + esc(cap.say)) : e.s.g === 'CL' ? '' : 'FRANCHISE'}</i></span></span>` +
+          `<span class="rec">${finTag(e.st, e.s)}<b>${e.st ? `${e.st.w}-${e.st.l}` : ''}</b></span><div class="bss">${basicsHTML(pid, new Set([e.s.id]), sp, c.slim ? 2 : 3)}</div></div>`;
+      }).join('') + '</div>';
+    }
+    return `<div class="card${list ? ' depth' : ''}${c.slim ? ' slim' : ''}${c.mini ? ' mini' : ''}"><div class="blocks n${use.length}">${blocks}</div>${sl}${c.mini ? '' : `<div class="hons">${honHTML(H, c.slim)}</div>`}</div>`;
+  }
+  // every event of one sport a player played in this scope, oldest first, with his team and how it finished
+  function sportEvents(pid, S, sp) {
+    const seen = new Map();
+    for (const l of playerLines(pid, S)) if (CAT[l.c]?.sp === sp && !seen.has(l.s)) seen.set(l.s, l.t);
+    for (const s of scopeSeasons(S)) {
+      if (s.sp !== sp || seen.has(s.id)) continue;
+      const R = DB.d.rosters?.[s.id] || {}, t = Object.keys(R).find(t => R[t].includes(pid));
+      if (t) seen.set(s.id, t);
+    }
+    return [...seen].map(([sid, t]) => { const s = DB.S[sid], R = DB.d.rosters?.[sid] || {}; const tt = Object.keys(R).find(x => R[x].includes(pid)) || t; return { s, t: tt, st: s.stand.find(x => x.t === tt) }; })
+      .sort((a, b) => (a.s.g === b.s.g ? 0 : a.s.g === 'CL' ? 1 : -1) || a.s.ord - b.s.ord || (a.s.cl || 0) - (b.s.cl || 0));
   }
   function honHTML(H, slim) {
     const list = a => slim || a.length > 3 ? '' : `<em>${a.map(s => esc(s.short)).join(' · ')}</em>`;
@@ -525,7 +554,7 @@ const WH = (() => {
       const ti = H.titles.filter(s => s.sp === sp).length;
       return `<div class="bsr" style="--sc:${SPORTS[sp].color}">${sportTag(sp)}<span class="ev2"><b>${ev.size}</b><i>EVENT${ev.size === 1 ? '' : 'S'}</i></span><span class="ti">${ti ? `🏆${ti > 1 ? ' ' + ti : ''}` : ''}</span><div class="bss">${basicsHTML(pid, ev, sp, c.slim ? 3 : 5)}</div></div>`;
     });
-    return `<div class="card basics${c.slim ? ' slim' : ''}"><div class="bsl" style="--n:${rows.length}">${rows.join('')}</div><div class="hons">${honHTML(H, c.slim)}</div></div>`;
+    return `<div class="card basics${c.slim ? ' slim' : ''}${c.mini ? ' mini' : ''}"><div class="bsl" style="--n:${rows.length}">${rows.join('')}</div>${c.mini ? '' : `<div class="hons">${honHTML(H, c.slim)}</div>`}</div>`;
   }
 
   // ── CAPTAINS LEAGUE: placings, drafts, captains ──
@@ -565,7 +594,8 @@ const WH = (() => {
       return `<div class="ssr${d.st?.fin === 'Champion' ? ' champ' : ''}" style="--tc:${tColor(d.t)}">${sportTag(sp)}<span class="tmn">${logoHTML(d.t, 'lgs')}<span><b>${esc(T(d.t).n)}</b><i>${d.isCap ? 'CAPTAIN' : d.cap ? 'DRAFTED BY ' + esc(d.cap.say) : ''}</i></span></span>` +
         `<span class="rec">${finTag(d.st, d.s)}<b>${d.st ? `${d.st.w}-${d.st.l}` : ''}</b><i>${esc(c.slim ? '' : d.st?.el || '')}</i></span><div class="bss">${basicsHTML(pid, new Set([d.s.id]), sp, c.slim ? 2 : 4)}</div></div>`;
     });
-    return `<div class="card season${c.slim ? ' slim' : ''}"><div class="tsum"><div><b>${D.length}</b><i>EVENTS</i></div><div><b>${W}-${L}</b><i>RECORD</i></div><div><b>${fi}</b><i>FINALS</i></div><div class="${ti ? 'gold' : ''}"><b>${ti}</b><i>TITLE${ti === 1 ? '' : 'S'}</i></div></div>` +
+    const tight = c.mini || (c.slim && (c.H - 120) / Math.max(1, rows.length) < 140);
+    return `<div class="card season${c.slim ? ' slim' : ''}${tight ? ' mini' : ''}"><div class="tsum"><div><b>${D.length}</b><i>EVENTS</i></div><div><b>${W}-${L}</b><i>RECORD</i></div><div><b>${fi}</b><i>FINALS</i></div><div class="${ti ? 'gold' : ''}"><b>${ti}</b><i>TITLE${ti === 1 ? '' : 'S'}</i></div></div>` +
       `<div class="ssl" style="--n:${rows.length}">${rows.join('')}</div></div>`;
   }
   // the draft tab: where he went, who took him, how it turned out
@@ -596,10 +626,19 @@ const WH = (() => {
     if (!F.D.length) return empty('Never on a Captains League team', 'The draft tab covers Captains League Seasons 1–4.');
     const ti = P2.filter(d => d.st?.fin === 'Champion').length, fi = P2.filter(d => FIN_N[d.st?.fin] <= 2).length, af = avgFin(P2);
     const mx = Math.max(1, ...F.capList.map(x => x.n));
-    const caps = F.capList.slice(0, c.slim ? 3 : 4).map(x => `<div class="dcap">${x.cap.p ? faceHTML(x.cap.p, 'fcs') : `<img class="fcs none" src="${NO_FACE}" alt="">`}<span><b>${esc(x.cap.say)}</b><i class="bar"><u style="width:${(x.n / mx) * 100}%"></u></i></span><em>${x.n}×${x.ti ? ` <small>🏆${x.ti}</small>` : ''}</em></div>`).join('');
-    const list = F.D.slice().reverse().slice(0, c.slim ? 6 : 9).map(d => `<div class="dev${d.st?.fin === 'Champion' ? ' champ' : ''}"><span class="sn">${esc(clBig(d.s.cl))}</span>${sportTag(d.s.sp)}<span class="tmn">${logoHTML(d.t, 'lgs')}<span><b>${esc(T(d.t).n)}</b><i>${d.isCap ? 'CAPTAIN' : d.cap ? 'C · ' + esc(d.cap.say) : ''}</i></span></span>${finTag(d.st, d.s)}</div>`).join('');
+    // how much fits: two columns between the cams; one stacked column in the All-JM column
+    let nCap = 4, nFact = 5, nEv;
+    if (!c.slim) nEv = clamp(Math.floor((c.H - 150) / 46), 3, 10);
+    else {
+      let b = c.H - 66 - 40;
+      nCap = c.H > 620 ? 3 : c.H > 440 ? 2 : 0; b -= nCap ? 26 + nCap * 54 : 0;
+      nFact = c.H > 720 ? 2 : 0; b -= nFact ? 26 + nFact * 52 : 0;
+      nEv = clamp(Math.floor((b - 26) / 46), 1, 10);
+    }
+    const caps = F.capList.slice(0, nCap).map(x => `<div class="dcap fr">${x.cap.p ? faceHTML(x.cap.p, 'fcs') : `<img class="fcs none" src="${NO_FACE}" alt="">`}<span><b>${esc(x.cap.say)}</b><i class="bar"><u style="width:${(x.n / mx) * 100}%"></u></i></span><em>${x.n}×${x.ti ? ` <small>🏆${x.ti}</small>` : ''}</em></div>`).join('');
+    const list = F.D.slice().reverse().slice(0, nEv).map(d => `<div class="dev fr${d.st?.fin === 'Champion' ? ' champ' : ''}"><span class="sn">${esc(clBig(d.s.cl))}</span>${sportTag(d.s.sp)}<span class="tmn">${logoHTML(d.t, 'lgs')}<span><b>${esc(T(d.t).n)}</b><i>${d.isCap ? 'CAPTAIN' : d.cap ? 'C · ' + esc(d.cap.say) : ''}</i></span></span>${finTag(d.st, d.s)}</div>`).join('');
     return `<div class="draft${c.slim ? ' slim' : ''}"><div class="tsum"><div><b>${P2.length}</b><i>TIMES DRAFTED</i></div><div class="${ti ? 'gold' : ''}"><b>${ti}</b><i>TITLE${ti === 1 ? '' : 'S'}</i></div><div><b>${fi}</b><i>FINALS</i></div><div><b>${af == null ? '—' : af.toFixed(2)}</b><i>AVG FINISH</i></div></div>` +
-      `<div class="dcols"><div class="dl"><h4>Drafted by</h4>${caps || '<p class="foot">Only ever a captain</p>'}<h4>Fun facts</h4><ul class="facts">${F.facts.slice(0, c.slim ? 3 : 5).map(x => `<li>${x}</li>`).join('')}</ul></div><div class="dr"><h4>Every event</h4>${list}</div></div></div>`;
+      `<div class="dcols">${nCap || nFact ? `<div class="dl fit">${nCap ? `<h4>Drafted by</h4>${caps || '<p class="foot">Only ever a captain</p>'}` : ''}${nFact ? `<h4>Fun facts</h4><ul class="facts">${F.facts.slice(0, nFact).map(x => `<li class="fr">${x}</li>`).join('')}</ul>` : ''}</div>` : ''}<div class="dr fit" data-total="${F.D.length}" data-lab="events"><h4><span class="fitc">${F.D.length > nEv ? `Latest ${nEv} of ${F.D.length} events` : 'Every event'}</span></h4>${list}</div></div></div>`;
   }
 
   function capStats(key) {
@@ -646,15 +685,17 @@ const WH = (() => {
     if (!DB.CAPS?.[key]) return empty('Pick a captain');
     const x = capStats(key), byCl = {};
     for (const e of x.ev) (byCl[e.cl] ||= []).push(e);
-    const rows = Object.keys(byCl).map(Number).sort((a, b) => b - a).map(cl => {
+    let nS = 9, nP = c.slim ? 4 : 7;
+    if (c.slim) { nS = clamp(Math.floor((c.H - 132) / 92), 1, 4); const b = c.H - 132 - nS * 92; nP = b > 110 ? Math.floor((b - 26) / 54) : 0; }
+    const rows = Object.keys(byCl).map(Number).sort((a, b) => b - a).slice(0, nS).map(cl => {
       const es = byCl[cl], t = es.find(e => e.t)?.t;
       const chips = clSports(cl).map(sp => { const e = es.find(e => e.s?.sp === sp); return `<span class="cc">${sportTag(sp)}${e ? finTag(e.st, e.s) : '<span class="fin">—</span>'}</span>`; }).join('');
-      return `<div class="csr">${t ? logoHTML(t, 'lgs') : ''}<span class="sn"><b>${esc(clBig(cl))}</b><i>${esc(t ? T(t).n : es[0].tn)}</i></span><span class="ccs">${chips}</span></div>`;
+      return `<div class="csr fr">${CL_LOGO[cl] ? `<img class="cll" src="${CL_LOGO[cl]}" alt="">` : t ? logoHTML(t, 'lgs') : ''}<span class="sn"><b>${esc(clBig(cl))}</b><i>${esc(t ? T(t).n : es[0].tn)}</i></span><span class="ccs">${chips}</span></div>`;
     }).join('');
     const mx = Math.max(1, ...x.picks.map(p => p.n));
-    const picks = x.picks.slice(0, c.slim ? 4 : 7).map(p => `<div class="dcap">${faceHTML(p.p, 'fcs')}<span><b>${esc(P(p.p).n)}</b><i class="bar"><u style="width:${(p.n / mx) * 100}%"></u></i></span><em>${p.n}×${p.ti ? ` <small>🏆${p.ti}</small>` : ''}</em></div>`).join('');
+    const picks = x.picks.slice(0, nP).map(p => `<div class="dcap fr">${faceHTML(p.p, 'fcs')}<span><b>${esc(P(p.p).n)}</b><i class="bar"><u style="width:${(p.n / mx) * 100}%"></u></i></span><em>${p.n}×${p.ti ? ` <small>🏆${p.ti}</small>` : ''}</em></div>`).join('');
     return `<div class="draft capc${c.slim ? ' slim' : ''}"><div class="tsum"><div><b>${x.seasons.length}</b><i>SEASONS</i></div><div class="${x.titles.length ? 'gold' : ''}"><b>${x.titles.length}</b><i>TITLES</i></div><div><b>${x.W}-${x.L}</b><i>RECORD</i></div><div><b>${x.avg == null ? '—' : x.avg.toFixed(2)}</b><i>AVG FINISH</i></div></div>` +
-      `<div class="dcols"><div class="dr"><h4>Season by season</h4>${rows}</div><div class="dl"><h4>Picked most</h4>${picks || '<p class="foot">No drafts yet</p>'}</div></div></div>`;
+      `<div class="dcols"><div class="dr fit"><h4>Season by season</h4>${rows}</div>${nP ? `<div class="dl fit"><h4>Picked most</h4>${picks || '<p class="foot">No drafts yet</p>'}</div>` : ''}</div></div>`;
   }
   function vCapSeason(c, n) {
     if (!n) return empty('Pick a Captains League season');
@@ -683,14 +724,19 @@ const WH = (() => {
   function vYears(c, pid) {
     const S = c.S, A = playerAgg(pid, S), cat = pickCat(A, S);
     if (!cat) return empty('No stats in this scope');
-    const keys = c.W < 800 ? CAT[cat].narrow : CAT[cat].table;
+    const keys = c.W < 620 ? CAT[cat].narrow.slice(0, 4) : c.W < 800 ? CAT[cat].narrow : CAT[cat].table;
     const L = playerLines(pid, S).filter(l => l.c === cat).sort((a, b) => DB.S[a.s].g.localeCompare(DB.S[b.s].g) || DB.S[a.s].ord - DB.S[b.s].ord || DB.S[a.s].i - DB.S[b.s].i);
-    const rows = L.map(l => ({ s: DB.S[l.s], t: l.t, a: agg(cat, [l]) }));
+    let rows = L.map(l => ({ s: DB.S[l.s], t: l.t, a: agg(cat, [l]) }));
     const tot = A[cat];
-    const fs = clamp(Math.floor((c.H - 90) / (rows.length + 2) * .55), 15, 40);
-    return `<div class="tbl" style="--fs:${fs}px"><div class="rkh">${sportTag(CAT[cat].sp)}<b>${esc(CAT[cat].lab)} · season by season</b></div><table><thead><tr><th class="l">Event</th><th></th>${keys.map(k => `<th>${esc(statLab(k))}</th>`).join('')}</tr></thead><tbody>` +
-      rows.map(r => `<tr><td class="l">${esc(r.s.short)}</td><td class="tm">${logoHTML(r.t, 'lgs')}</td>${keys.map(k => `<td>${fmt(k, r.a[k])}</td>`).join('')}</tr>`).join('') +
-      (rows.length > 1 ? `<tr class="tot"><td class="l">Total</td><td></td>${keys.map(k => `<td>${fmt(k, tot[k])}</td>`).join('')}</tr>` : '') + '</tbody></table></div>';
+    const fs = Math.min(clamp(Math.floor((c.H - 90) / (rows.length + 2) * .55), 15, 40), Math.floor(c.W / ((keys.length + 3) * 2.9)));
+    // only as many seasons as fit; the latest ones win, the total still counts them all
+    const fit = Math.max(1, Math.floor((c.H - 60 - fs * 3.4) / (fs * 1.62)) - 1);
+    const cut = rows.length > fit ? rows.length - fit : 0;
+    rows = rows.slice(cut);
+    const evLab = s => s.g === 'CL' && s.cl ? clBig(s.cl) : (s.n || s.short).replace(/\s*\(\d{4}\)$/, '');
+    return `<div class="tbl fit" data-from="start" style="--fs:${fs}px"><div class="rkh">${sportTag(CAT[cat].sp)}<b>${esc(CAT[cat].lab)} · season by season</b></div><table><thead><tr><th class="l">Event</th><th></th>${keys.map(k => `<th>${esc(statLab(k))}</th>`).join('')}</tr></thead><tbody>` +
+      rows.map(r => `<tr class="fr"><td class="l"><span class="evl">${esc(S.sport || clNum(S) ? evLab(r.s) : r.s.short)}</span></td><td class="tm">${logoHTML(r.t, 'lgs')}</td>${keys.map(k => `<td>${fmt(k, r.a[k])}</td>`).join('')}</tr>`).join('') +
+      (rows.length + cut > 1 ? `<tr class="tot"><td class="l">Total${cut ? ` <small>(${rows.length + cut})</small>` : ''}</td><td></td>${keys.map(k => `<td>${fmt(k, tot[k])}</td>`).join('')}</tr>` : '') + '</tbody></table></div>';
   }
   function vLog(c, pid) {
     const S = c.S, s = seasonFor(S, pid);
@@ -699,11 +745,12 @@ const WH = (() => {
     if (!rows.length) return empty(`No box scores for ${s.short}`);
     const cats = [...new Set(rows.map(r => r.cat))];
     const cat = S.cat && cats.includes(S.cat) ? S.cat : cats.sort((a, b) => rows.filter(r => r.cat === b).length - rows.filter(r => r.cat === a).length)[0];
-    const R = rows.filter(r => r.cat === cat);
-    const cols = R[0].cols.filter(k => !/rate/i.test(k) || c.W > 800).slice(0, c.W < 800 ? 5 : 9);
-    const fs = clamp(Math.floor((c.H - 90) / (R.length + 2) * .55), 15, 38);
-    return `<div class="tbl" style="--fs:${fs}px"><div class="rkh">${sportTag(s.sp)}<b>${esc(s.short)} · ${esc(CAT[cat].lab)} game log</b></div><table><thead><tr><th class="l">Opp</th><th>Res</th>${cols.map(k => `<th>${esc(statLab(k))}</th>`).join('')}</tr></thead><tbody>` +
-      R.map(r => `<tr><td class="l tmn"><span class="tmw">${r.opp ? logoHTML(r.opp, 'lgs') + esc(tAbbr(r.opp)) : '—'}</span></td><td class="gres ${r.res}">${r.res} ${esc(r.score)}</td>${cols.map(k => `<td>${fmt(k, r.vals[r.cols.indexOf(k)])}</td>`).join('')}</tr>`).join('') +
+    let R = rows.filter(r => r.cat === cat);
+    const cols = R[0].cols.filter(k => !/rate/i.test(k) || c.W > 800).slice(0, c.W < 620 ? 4 : c.W < 800 ? 5 : 9);
+    const fs = Math.min(clamp(Math.floor((c.H - 90) / (R.length + 2) * .55), 15, 38), Math.floor(c.W / ((cols.length + 4) * 2.9)));
+    R = R.slice(-Math.max(1, Math.floor((c.H - 60 - fs * 2) / (fs * 1.62))));
+    return `<div class="tbl fit" data-from="start" style="--fs:${fs}px"><div class="rkh">${sportTag(s.sp)}<b>${esc(s.short)} · ${esc(CAT[cat].lab)} game log</b></div><table><thead><tr><th class="l">Opp</th><th>Res</th>${cols.map(k => `<th>${esc(statLab(k))}</th>`).join('')}</tr></thead><tbody>` +
+      R.map(r => `<tr class="fr"><td class="l tmn"><span class="tmw">${r.opp ? logoHTML(r.opp, 'lgs') + esc(tAbbr(r.opp)) : '—'}</span></td><td class="gres ${r.res}">${r.res} ${esc(r.score)}</td>${cols.map(k => `<td>${fmt(k, r.vals[r.cols.indexOf(k)])}</td>`).join('')}</tr>`).join('') +
       '</tbody></table></div>';
   }
   // head to head: one stat per row, the better number lit
@@ -760,7 +807,7 @@ const WH = (() => {
     // champion, runner-up, then win pct (the site lists teams in entry order)
     const fr = x => FIN_N[x.fin] || 5;
     const rows = s.stand.slice().sort((a, b) => fr(a) - fr(b) || b.w / Math.max(1, b.w + b.l) - a.w / Math.max(1, a.w + a.l) || b.w - a.w);
-    const fs = clamp(Math.floor((c.H - 60) / (rows.length + 1) * .5), 18, 40);
+    const fs = Math.min(clamp(Math.floor((c.H - 60) / (rows.length + 1) * .5), 18, 40), Math.floor(c.W / 20));
     return `<div class="stand" style="--fs:${fs}px"><div class="rkh">${sportTag(s.sp)}<b>${esc(s.short)} standings</b><i>${s.final ? 'FINAL' : 'LIVE'}</i></div>` +
       rows.map((x, i) => `<div class="sr${x.fin === 'Champion' ? ' champ' : ''}"><span class="n">${i + 1}</span>${logoHTML(x.t)}<span class="tn">${esc(T(x.t).n)}${captainOf(x.t, s) ? `<small>C · ${esc(captainOf(x.t, s).say)}</small>` : ''}</span><b>${x.w}-${x.l}</b><em>${esc(x.fin && x.fin !== '—' ? x.fin : '')}</em></div>`).join('') + '</div>';
   }
@@ -790,7 +837,7 @@ const WH = (() => {
         if (rows.length) boxes.push({ cat, k, rows });
       }
     }
-    const use = boxes.slice(0, c.slim ? 4 : 6);
+    const use = boxes.slice(0, c.mini ? 2 : c.slim ? 4 : 6);
     return `<div class="lead${c.slim ? ' slim' : ''}" style="--n:${use.length}">${use.map(b => `<div class="lb" style="--sc:${SPORTS[CAT[b.cat].sp].color}"><h4>${esc(sm(b.cat, b.k).long)}<i>${esc(CAT[b.cat].lab)}</i></h4>${b.rows.map((r, i) => `<div class="lr${i ? '' : ' top'}">${faceHTML(r.p, 'fcs')}<span>${esc(P(r.p).n)}</span><b>${fmt(b.k, r.a[b.k])}</b></div>`).join('')}</div>`).join('')}</div>`;
   }
   function vTeamH2H(c, t1, t2) {
@@ -993,7 +1040,7 @@ const WH = (() => {
 
     function headerHTML(E, view, two) {
       const mode = E.mode || 'player';
-      const half = (kind, id, kick, meta) => {
+      const half = (kind, id, kick, meta, logo) => {
         if (kind === 'p') {
           const tid = teamOf(id, E), nm = P(id).n;
           const fs = el.classList.contains('slim') ? Math.min(two ? 32 : 44, Math.floor((two ? 330 : 330) / (nm.length * .52))) : two ? Math.min(44, Math.floor(330 / (nm.length * .55))) : Math.min(68, Math.floor(700 / (nm.length * .55)));
@@ -1004,28 +1051,32 @@ const WH = (() => {
           const fs = el.classList.contains('slim') ? Math.min(two ? 30 : 42, Math.floor(360 / (nm.length * .5))) : two ? Math.min(42, Math.floor(320 / (nm.length * .55))) : Math.min(66, Math.floor(760 / (nm.length * .55)));
           return `<div class="half" style="--tc:${tColor(id)}"><div class="shot tlogo">${logoHTML(id, 'tlg')}</div><div class="pid"><div class="kick">${kick}</div><div class="nm" style="font-size:${fs}px">${esc(nm)}</div><div class="meta">${esc(meta || '')}</div></div></div>`;
         }
-        return `<div class="half"><div class="shot wg"><span>WG</span></div><div class="pid"><div class="kick">${kick}</div><div class="nm">${esc(id)}</div><div class="meta">${esc(meta || '')}</div></div></div>`;
+        const sl = el.classList.contains('slim'), L = String(id).length || 1;
+        const fx = sl ? Math.min(two ? 30 : 44, Math.floor((logo ? 220 : 330) / (L * .52))) : Math.min(two ? 44 : 66, Math.floor((logo ? (two ? 190 : 560) : two ? 330 : 760) / (L * .55)));
+        return `<div class="half${logo ? ' haslogo' : ''}"><div class="shot ${logo ? 'clg' : 'wg'}">${logo ? `<img src="${esc(logo)}" alt="">` : '<span>WG</span>'}</div><div class="pid"><div class="kick">${kick}</div><div class="nm" style="font-size:${fx}px">${esc(id)}</div><div class="meta">${esc(meta || '')}</div></div></div>`;
       };
       const sc = scopeLabel(E);
       if (mode === 'player') {
         if (!E.p) return half('x', 'Pick a player', sc, '');
         const H = honors(E.p, E);
-        const meta = p => { const h = honors(p, E), cp = captains(p); return [cp.length ? `CAPTAIN · ${cp.map(t => T(t).n).join(' / ')}` : teamOf(p, E) ? T(teamOf(p, E)).n : '', h.titles.length ? `${h.titles.length}× CHAMP` : '', `${h.events} EVENT${h.events === 1 ? '' : 'S'}`].filter(Boolean).join(' · '); };
+        const tight = two || el.classList.contains('slim');
+        const meta = p => { const h = honors(p, E), cp = captains(p); return [cp.length ? `CAPTAIN · ${tight ? T(cp[cp.length - 1]).n : cp.map(t => T(t).n).join(' / ')}` : teamOf(p, E) ? T(teamOf(p, E)).n : '', h.titles.length ? `${h.titles.length}× CHAMP` : '', tight && (two || h.titles.length) ? '' : `${h.events} EVENT${h.events === 1 ? '' : 'S'}`].filter(Boolean).join(' · '); };
+        const kick = two ? (E.sport ? SPORTS[E.sport].lab.toUpperCase() : clNum(E) ? `CL SEASON ${clNum(E)}` : SCOPE_SHORT[E.scope || 'cl']) : sc;
         void H;
-        return half('p', E.p, sc, meta(E.p)) + (two ? half('p', E.p2, sc, meta(E.p2)) + '<div class="vs">VS</div>' : '');
+        return half('p', E.p, kick, meta(E.p)) + (two ? half('p', E.p2, kick, meta(E.p2)) + '<div class="vs">VS</div>' : '');
       }
       if (mode === 'team') {
         if (view.needT && !E.t) return half('x', 'Pick a team', sc, '');
-        if (!view.needT) { const s = seasonFor(E, null, E.t); return half('x', s ? (s.big || s.short) : 'Pick a season', s ? (s.kicker ? `${s.kicker.toUpperCase()} · ${SPORTS[s.sp]?.lab.toUpperCase() || ''}` : `${SPORTS[s.sp]?.lab.toUpperCase() || ''} · ${SCOPES[s.g.toLowerCase()] ? SCOPE_SHORT[s.g.toLowerCase()] : ''}`) : sc, s ? `${s.stand.length} TEAMS · ${s.games.length} GAMES${s.final ? '' : ' · LIVE'}` : ''); }
+        if (!view.needT) { const s = seasonFor(E, null, E.t); return half('x', s ? (s.big || s.short) : 'Pick a season', s ? (s.kicker ? `${s.kicker.toUpperCase()} · ${SPORTS[s.sp]?.lab.toUpperCase() || ''}` : `${SPORTS[s.sp]?.lab.toUpperCase() || ''} · ${SCOPES[s.g.toLowerCase()] ? SCOPE_SHORT[s.g.toLowerCase()] : ''}`) : sc, s ? `${s.stand.length} TEAMS · ${s.games.length} GAMES${s.final ? '' : ' · LIVE'}` : '', logoOf(s)); }
         const meta = t => { const r = teamRecord(t, E), cs = seasonFor(E, null, t), cp = captainOf(t, cs && cs.g === 'CL' ? cs : undefined); return `${cp ? `CAPTAIN ${cp.say} · ` : ''}${r.w}-${r.l} · ${r.titles.length} TITLE${r.titles.length === 1 ? '' : 'S'} · ${r.n} EVENTS`; };
         return half('t', E.t, sc, meta(E.t)) + (two ? half('t', E.t2, sc, meta(E.t2)) + '<div class="vs">VS</div>' : '');
       }
       if (mode === 'league') {
-        if (view.season) { const s = seasonFor(E); return half('x', s ? (s.big || s.short) : 'Pick a season', s ? (s.kicker ? `${s.kicker.toUpperCase()} · ${SPORTS[s.sp]?.lab.toUpperCase() || ''}` : `${SPORTS[s.sp]?.lab.toUpperCase() || ''}`) : sc, s ? `${s.stand.length} TEAMS · ${s.games.length} GAMES${s.final ? '' : ' · LIVE'}` : ''); }
+        if (view.season) { const s = seasonFor(E); return half('x', s ? (s.big || s.short) : 'Pick a season', s ? (s.kicker ? `${s.kicker.toUpperCase()} · ${SPORTS[s.sp]?.lab.toUpperCase() || ''}` : `${SPORTS[s.sp]?.lab.toUpperCase() || ''}`) : sc, s ? `${s.stand.length} TEAMS · ${s.games.length} GAMES${s.final ? '' : ' · LIVE'}` : '', logoOf(s)); }
         return half('x', view.key === 'champs' ? 'Champions' : view.key === 'leaders' ? `${SPORTS[E.sport || 'blitz'].lab} leaders` : 'Leaderboard', sc, 'WAREHOUSE REFERENCE');
       }
       if (mode === 'capt') {
-        if (view.cl) { const n = clNum(E) || latestCl(); return half('x', n ? clBig(n) : 'Pick a season', n ? `CAPTAINS LEAGUE SEASON ${n}` : 'CAPTAINS LEAGUE', n ? clSports(n).map(sp => SPORTS[sp]?.lab).join(' · ').toUpperCase() : ''); }
+        if (view.cl) { const n = clNum(E) || latestCl(); return half('x', n ? clBig(n) : 'Pick a season', n ? `CAPTAINS LEAGUE SEASON ${n}` : 'CAPTAINS LEAGUE', n ? clSports(n).map(sp => el.classList.contains('slim') ? SPORTS[sp]?.short : SPORTS[sp]?.lab).join(' · ').toUpperCase() : '', CL_LOGO[n]); }
         if (view.needC) {
           const C = DB.CAPS?.[E.cap];
           if (!C) return half('x', 'Pick a captain', 'CAPTAINS LEAGUE', '');
@@ -1076,7 +1127,7 @@ const WH = (() => {
       const vtTitle = two && (view.key === 'card' || view.key === 'tcard') ? 'Head to head' : view.title;
       const tag = mode === 'pool' ? 'SEASONS 1–3' : mode === 'capt' ? (view.cl ? clTitle(clNum(E) || latestCl() || 1).toUpperCase() : 'CAPTAINS LEAGUE') : view.season && s ? s.short : view.key === 'draft' ? 'CAPTAINS LEAGUE · EVERY DRAFT' : scopeLabel(E);
       const catTag = view.cat && mode === 'player' && E.p ? (() => { const c = pickCat(playerAgg(E.p, E), E); return c ? CAT[c].lab : ''; })() : '';
-      vt.innerHTML = `<b>${esc(vtTitle)}</b><span>${[catTag, tag, mode === 'pool' ? 'CL DRAFT BOARDS' : 'WAREHOUSE REFERENCE', cyc ? `AUTO ${cyc.i + 1}/${cyc.n}` : ''].filter(Boolean).map(esc).join(' · ')}</span>`;
+      vt.innerHTML = `<b>${esc(vtTitle)}</b><span>${[catTag, tag, slim ? '' : mode === 'pool' ? 'CL DRAFT BOARDS' : 'WAREHOUSE REFERENCE', cyc ? `AUTO ${cyc.i + 1}/${cyc.n}` : ''].filter(Boolean).map(esc).join(' · ')}</span>`;
       const bk = JSON.stringify([hk, view.key, E.cat, E.stat, E.pm, E.pq, E.sport, s?.id, bot]);
       if (bk === bodyKey) return;
       bodyKey = bk;
@@ -1114,11 +1165,25 @@ const WH = (() => {
         }
       } catch (e) { console.error(e); html = empty('This graphic hit a snag', String(e.message || e)); bodyKey = ''; }
       body.innerHTML = `<div class="vw in">${html}</div>`;
+      fitLists(body);
+    }
+    // lists that run past their box drop rows (the oldest) until they fit; the header says how many are showing
+    function fitLists(root) {
+      for (const box of root.querySelectorAll('.fit')) {
+        const rows = () => [...box.querySelectorAll('.fr')];
+        let guard = 40;
+        while (guard-- && rows().length > 1 && box.scrollHeight > box.clientHeight + 1) {
+          const r = rows(); (box.dataset.from === 'start' ? r[0] : r[r.length - 1]).remove();
+          if (box.style.getPropertyValue('--n')) box.style.setProperty('--n', rows().length);
+        }
+        const fc = box.querySelector('.fitc'), tot = +box.dataset.total;
+        if (fc && tot) { const n = rows().length; fc.textContent = n < tot ? `Latest ${n} of ${tot} ${box.dataset.lab || ''}` : `Every ${box.dataset.lab === 'events' ? 'event' : 'one'}`; }
+      }
     }
     function halves(c, fa, fb, la, lb) {
       const w = c.slim ? c.W : Math.floor((c.W - 6) / 2);
       const h = c.slim ? Math.floor((c.H - 6) / 2) : c.H;
-      const sub = Object.assign({}, c, { W: w, H: h, slim: true });
+      const sub = Object.assign({}, c, { W: w, H: h, slim: true, mini: !!c.slim });
       const tag = (l, cls) => l ? `<div class="htag ${cls}">${l}</div>` : '';
       return `<div class="halves${c.slim ? ' stack' : ''}"><div class="hf">${tag(la, 'a')}${fa(sub)}</div><div class="hf">${tag(lb, 'b')}${fb(sub)}</div></div>`;
     }
