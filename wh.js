@@ -9,7 +9,7 @@
 // ════════════════════════════════════════════════════════════════════════
 const WH = (() => {
   // bump on every deploy, together with the ?v= on wh.js / wh.css in control.html and display.html
-  const BUILD = 20261209.3;
+  const BUILD = 20261209.4;
   const HUB_DEFAULT = 'https://jomboy-relay.jomboymedia.workers.dev';
   const DATA_URL = 'data/wh.json', POOL_URL = 'data/pool.json', CAPT_URL = 'data/captains.json', PHOTO_URL = 'data/photos.json';
   const POLL_MS = 90 * 1000;
@@ -335,6 +335,7 @@ const WH = (() => {
   const NO_FACE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#1d3350"/><circle cx="60" cy="48" r="24" fill="#3d5878"/><path d="M14 120c3-34 22-50 46-50s43 16 46 50z" fill="#3d5878"/></svg>');
   const face = id => P(id).img || NO_FACE;
   function logoHTML(id, cls = 'lg') {
+    if (!id) return `<span class="${cls} mono" style="visibility:hidden"></span>`; // no team (between tournaments): keep the slot
     const t = T(id);
     if (t.logo) return `<img class="${cls}" src="${esc(t.logo)}" alt="">`;
     return `<span class="${cls} mono" style="--tc:${tColor(id)}">${esc(tAbbr(id))}</span>`;
@@ -369,7 +370,8 @@ const WH = (() => {
     return cached(`pool|${cat}|${scopeKey(S)}`, () => {
       const ok = sids(S), by = {};
       for (const sid of ok) for (const l of DB.byS[sid] || []) if (l.c === cat) (by[l.p] ||= []).push(l);
-      const rows = Object.entries(by).map(([p, ls]) => ({ p, a: agg(cat, ls), t: lastTeam(ls) }));
+      const one = oneTourney(S);
+      const rows = Object.entries(by).map(([p, ls]) => ({ p, a: agg(cat, ls), t: lastTeam(ls, one) }));
       const vols = rows.map(r => r.a[CAT[cat].vol] || 0).sort((a, b) => a - b);
       // qualified = at least 35% of a regular's workload (the 75th-percentile volume) in this pool
       const q = vols.length ? vols[Math.floor(vols.length * .75)] * .35 : 0;
@@ -377,10 +379,16 @@ const WH = (() => {
       return rows;
     });
   }
-  function lastTeam(ls) {
+  // a player's team: in a picked season, the team they played for; over a career, only while their latest
+  // tournament is still running (between tournaments nobody is on a team)
+  function lastTeam(ls, keep) {
     const l = ls.slice().sort((a, b) => (DB.S[b.s]?.ord || 0) - (DB.S[a.s]?.ord || 0) || (DB.S[b.s]?.i || 0) - (DB.S[a.s]?.i || 0))[0];
-    return l ? l.t : null;
+    if (!l) return null;
+    return keep || tourneyLive(DB.S[l.s]) ? l.t : null;
   }
+  // a Captains League season counts as one tournament: it's running until every sport in it has a champion
+  const tourneyLive = s => !!s && (!s.final || (s.g === 'CL' && s.cl && clSeasons(s.cl).some(x => !x.final)));
+  const oneTourney = S => !!(S && ((S.season && DB.S[S.season]) || clNum(S)));
   // rank + percentile for one player's stat inside the pool (rate stats: qualified players only)
   function rankOf(cat, k, pid, S) {
     const M = sm(cat, k);
@@ -414,7 +422,7 @@ const WH = (() => {
     });
   }
   // a player's most recent team (in this scope)
-  const teamOf = (pid, S) => lastTeam(playerLines(pid, S).length ? playerLines(pid, S) : DB.byP[pid] || []);
+  const teamOf = (pid, S) => playerLines(pid, S).length ? lastTeam(playerLines(pid, S), oneTourney(S)) : lastTeam(DB.byP[pid] || [], false);
 
   // teams
   function teamSeasons(tid, S) {
